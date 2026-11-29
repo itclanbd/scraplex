@@ -48,13 +48,7 @@
     "_current_description": "Build local B2B lead lists from Google Maps: business names, phones, websites, ratings and reviews by city and category. Step-by-step guide with example inputs."
   },
   "/guides/scrape-daraz-product-data": {
-    "title": "",
-    "description": "",
-    "_current_title": "How to Scrape Daraz Product Data: Prices, Sellers and Stock (2026 Guide) | Scraplex",
-    "_current_description": "Step-by-step guide to scraping Daraz products in Bangladesh, Pakistan, Sri Lanka, Nepal and Myanmar. Export prices, discounts, sellers and stock to CSV or Excel without code."
-  },
-  "/guides/scrape-daraz-product-data-prices-sellers-stock": {
-    "title": "",
+    "title": "How to Scrape Daraz Product Data: CSV & Excel",
     "description": "Learn how to scrape Daraz product data across five markets. Collect prices, sellers, ratings and stock by keyword or category, then export to CSV or Excel.",
     "_current_title": "How to Scrape Daraz Product Data: Prices, Sellers and Stock | Scraplex",
     "_current_description": "Collect product prices, discounts, seller names, ratings and stock status from Daraz search and category pages. Follow five steps to export the data to CSV, Excel or JSON."
