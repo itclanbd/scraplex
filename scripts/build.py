@@ -287,6 +287,8 @@ def build_guide(p, posts):
     more = sorted([x for x in posts if x is not p], key=lambda x: x["scraper"] != p["scraper"])[:3]
     toc = "".join(f'<li><a href="#{e(i)}">{e(t)}</a></li>' for i, t in p["toc"])
     faq = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in p["faq"])
+    # Optional per-guide line in the "Try the scraper" box; defaults to the price line.
+    cta = e(p["cta"]) if p.get("cta") else f'{s["price"]} {s["unit"]}. Runs on Apify, with a free plan to start.'
     body = f'''<div class="read-bar" aria-hidden="true"><i></i></div>
 <div class="wrap art-grid">
   <article>
@@ -304,7 +306,7 @@ def build_guide(p, posts):
 {rewrite_links(p["body"]).strip()}
       <div class="cta-inline">
         <h3>Try the {e(s["name"])}</h3>
-        <p>{s["price"]} {s["unit"]}. Runs on Apify, with a free plan to start.</p>
+        <p>{cta}</p>
         <div class="btn-row"><a class="btn btn-ink" href="{APIFY}{p["scraper"]}" target="_blank" rel="noopener">Run on Apify</a><a class="btn" href="/scrapers/{p["scraper"]}">Watch it run</a></div>
       </div>
       <h2 id="faq">FAQ</h2>

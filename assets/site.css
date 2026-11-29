@@ -547,6 +547,9 @@ input[type="range"] { width: 100%; accent-color: var(--ink); height: 28px; }
 .prose tr:last-child td { border-bottom: 0; }
 .prose th { background: var(--sunk); font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .prose td:first-child { font-weight: 650; white-space: nowrap; }
+/* Tables whose first column holds phrases, not labels: let it wrap, and scroll sideways on phones instead of crushing columns. */
+.prose .tbl-wrap table { min-width: 560px; }
+.prose .tbl-wrap td:first-child { white-space: normal; width: 32%; }
 .prose .code { margin: 8px 0 26px; }
 .prose .code pre { margin: 0; font: inherit; white-space: pre; }
 .prose code { font: 15px var(--mono); background: var(--sunk); padding: 1px 6px; border-radius: 4px; }

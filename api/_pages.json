@@ -1,38 +1,43 @@
 [
   {
     "path": "/",
-    "lastmod": "2026-11-26",
-    "hash": "553643db9af91a47"
+    "lastmod": "2026-11-29",
+    "hash": "77ef8f6be26e828d"
   },
   {
     "path": "/guides",
-    "lastmod": "2026-11-26",
-    "hash": "6c757510b29b4a24"
+    "lastmod": "2026-11-29",
+    "hash": "7eea969896fb93b8"
+  },
+  {
+    "path": "/guides/scrape-daraz-product-data-prices-sellers-stock",
+    "lastmod": "2026-11-29",
+    "hash": "fb4bc2366c9240e0"
   },
   {
     "path": "/guides/scrape-daraz-product-data",
-    "lastmod": "2026-11-26",
-    "hash": "1c461f41525b0bf1"
+    "lastmod": "2026-11-29",
+    "hash": "15170f6867011930"
   },
   {
     "path": "/guides/export-daraz-reviews",
-    "lastmod": "2026-11-26",
-    "hash": "8589a6244210d368"
+    "lastmod": "2026-11-29",
+    "hash": "ebd7f7ad9623e4c1"
   },
   {
     "path": "/guides/export-youtube-comments",
-    "lastmod": "2026-11-26",
-    "hash": "be257dd71b18eb7a"
+    "lastmod": "2026-11-29",
+    "hash": "5b2655a3ca63a5d0"
   },
   {
     "path": "/guides/google-maps-lead-generation",
-    "lastmod": "2026-11-26",
-    "hash": "b2269b341f0516ff"
+    "lastmod": "2026-11-29",
+    "hash": "fec78b50b520ae87"
   },
   {
     "path": "/guides/daraz-price-tracking",
-    "lastmod": "2026-11-26",
-    "hash": "b6fb232f9d860228"
+    "lastmod": "2026-11-29",
+    "hash": "b03043385b8d3d71"
   },
   {
     "path": "/about",
@@ -51,8 +56,8 @@
   },
   {
     "path": "/scrapers/daraz-product-scraper",
-    "lastmod": "2026-11-26",
-    "hash": "40bdaed86e864df4"
+    "lastmod": "2026-11-29",
+    "hash": "206b040a2d26157b"
   },
   {
     "path": "/scrapers/daraz-product-review-scraper",
