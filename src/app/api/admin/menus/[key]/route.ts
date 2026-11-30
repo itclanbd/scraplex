@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { dbError, fail, json, purgeSite, requireEditor } from "@/lib/admin-api";
+import { dbError, fail, json, purgeSite, requirePerm } from "@/lib/admin-api";
 import type { MenuItem } from "@/lib/types";
 
 function clean(items: unknown, depth = 0): MenuItem[] | null {
@@ -23,7 +23,7 @@ function clean(items: unknown, depth = 0): MenuItem[] | null {
 }
 
 export async function PUT(req: Request, { params }: { params: Promise<{ key: string }> }) {
-  const ctx = await requireEditor(); if (ctx instanceof NextResponse) return ctx;
+  const ctx = await requirePerm("menus.edit"); if (ctx instanceof NextResponse) return ctx;
   const key = (await params).key;
   if (!/^[a-z0-9-]+$/.test(key)) return fail("Menu keys use lowercase letters, numbers and dashes.");
   const body = await req.json().catch(() => ({}));
@@ -36,7 +36,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ key: str
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ key: string }> }) {
-  const ctx = await requireEditor(); if (ctx instanceof NextResponse) return ctx;
+  const ctx = await requirePerm("menus.edit"); if (ctx instanceof NextResponse) return ctx;
   const key = (await params).key;
   if (["header", "footer"].includes(key)) return fail("The header and footer menus can't be deleted.");
   const { error } = await ctx.supabase.from("menus").delete().eq("key", key);

@@ -3,6 +3,7 @@ import type { SerializedError } from "@reduxjs/toolkit";
 import { browserClient } from "../supabase/browser";
 import { MEDIA_BUCKET } from "../supabase/env";
 import type { Guide, Lead, MediaFile, Menu, Page, Profile, Scraper, Settings } from "../types";
+import type { Role } from "../permissions";
 
 /* RTK Query API for the CMS. Everything goes through /api/admin/* (which checks the session,
    writes to Supabase and refreshes the public pages), except media, which uploads straight
@@ -11,7 +12,8 @@ import type { Guide, Lead, MediaFile, Menu, Page, Profile, Scraper, Settings } f
 export type PageSummary = Pick<Page, "id" | "path" | "title" | "status" | "sort" | "noindex" | "updated_at">;
 export type ScraperSummary = Pick<Scraper, "id" | "slug" | "name" | "status" | "sort" | "price" | "unit" | "icon_url" | "cat_name" | "updated_at">;
 export type GuideSummary = Pick<Guide, "id" | "slug" | "title" | "status" | "date" | "scraper_slug" | "read_time" | "updated_at">;
-export type ProfileFull = Profile & { pending_email: string; last_sign_in_at: string | null };
+export type ProfileFull = Profile & { pending_email: string; last_sign_in_at: string | null; role_name: string; permissions: string[] };
+export type CmsUser = Pick<Profile, "id" | "email" | "full_name" | "avatar_url" | "role"> & { active: boolean; created_at: string; last_sign_in_at: string | null };
 export interface MailSettingsView {
   enabled: boolean; smtp_host: string; smtp_port: number; smtp_secure: boolean; smtp_user: string;
   /** Always "" from the server; type a new one to change it. */
@@ -23,14 +25,14 @@ export interface MailSettingsView {
   updated_at?: string;
 }
 
-export interface Stats { pages: number; scrapers: number; guides: number; new_leads: number; leads: number; recent_leads: Pick<Lead, "id" | "created_at" | "name" | "email" | "sites" | "status">[] }
+export interface Stats { pages: number | null; scrapers: number | null; guides: number | null; new_leads: number | null; recent_leads: Pick<Lead, "id" | "created_at" | "name" | "email" | "sites" | "status">[] | null }
 
 const MEDIA_FOLDER = "uploads";
 
 export const cmsApi = createApi({
   reducerPath: "cmsApi",
   baseQuery: fetchBaseQuery({ baseUrl: "/api/admin" }),
-  tagTypes: ["Settings", "Menu", "Page", "Scraper", "Guide", "Lead", "Media", "Profile", "Stats", "Mail"],
+  tagTypes: ["Settings", "Menu", "Page", "Scraper", "Guide", "Lead", "Media", "Profile", "Stats", "Mail", "User", "Role"],
   endpoints: b => ({
     /* Dashboard */
     getStats: b.query<Stats, void>({ query: () => "stats", providesTags: ["Stats"] }),
@@ -90,6 +92,22 @@ export const cmsApi = createApi({
     getProfile: b.query<ProfileFull, void>({ query: () => "profile", providesTags: ["Profile"] }),
     saveProfile: b.mutation<Profile, Pick<Profile, "full_name" | "avatar_url">>({ query: body => ({ url: "profile", method: "PUT", body }), invalidatesTags: ["Profile"] }),
 
+    /* Users and roles */
+    listUsers: b.query<{ server_ready: boolean; me: string; users: CmsUser[] }, void>({ query: () => "users", providesTags: ["User"] }),
+    createUser: b.mutation<{ id: string }, { email: string; full_name: string; role: string; password: string }>({
+      query: body => ({ url: "users", method: "POST", body }), invalidatesTags: ["User", "Role"],
+    }),
+    updateUser: b.mutation<{ ok: true }, { id: string; full_name?: string; role?: string; active?: boolean; password?: string }>({
+      query: ({ id, ...body }) => ({ url: `users/${id}`, method: "PUT", body }), invalidatesTags: ["User", "Role", "Profile"],
+    }),
+    deleteUser: b.mutation<{ ok: true }, string>({ query: id => ({ url: `users/${id}`, method: "DELETE" }), invalidatesTags: ["User", "Role"] }),
+    listRoles: b.query<Role[], void>({ query: () => "roles", providesTags: ["Role"] }),
+    createRole: b.mutation<Role, Pick<Role, "name" | "description" | "permissions">>({ query: body => ({ url: "roles", method: "POST", body }), invalidatesTags: ["Role"] }),
+    updateRole: b.mutation<Role, Pick<Role, "key"> & Partial<Pick<Role, "name" | "description" | "permissions">>>({
+      query: ({ key, ...body }) => ({ url: `roles/${key}`, method: "PUT", body }), invalidatesTags: ["Role", "Profile"],
+    }),
+    deleteRole: b.mutation<{ ok: true }, string>({ query: key => ({ url: `roles/${key}`, method: "DELETE" }), invalidatesTags: ["Role"] }),
+
     /* Media (Supabase Storage, direct from the browser; storage policies allow CMS users only) */
     listMedia: b.query<MediaFile[], void>({
       async queryFn() {
@@ -139,6 +157,8 @@ export const {
   useListGuidesQuery, useGetGuideQuery, useCreateGuideMutation, useSaveGuideMutation, useDeleteGuideMutation,
   useListLeadsQuery, useUpdateLeadMutation, useDeleteLeadMutation,
   useGetProfileQuery, useSaveProfileMutation,
+  useListUsersQuery, useCreateUserMutation, useUpdateUserMutation, useDeleteUserMutation,
+  useListRolesQuery, useCreateRoleMutation, useUpdateRoleMutation, useDeleteRoleMutation,
   useListMediaQuery, useUploadMediaMutation, useDeleteMediaMutation,
 } = cmsApi;
 

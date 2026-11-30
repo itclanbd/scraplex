@@ -1,13 +1,21 @@
 "use client";
 /* Form engine: renders any Field[] schema (src/lib/cms/schemas.ts) as an editor. */
-import { useEffect, useId, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { MediaPicker } from "./MediaLibrary";
+import { useCan } from "./perms";
 import { emptyObject, emptyValue, type Field } from "@/lib/cms/schemas";
 import { useListScrapersQuery } from "@/lib/store/api";
 
 type Obj = Record<string, any>;
 
 const WIDE_TYPES = new Set(["textarea", "html", "code", "list", "object", "strings", "table", "scrapers"]);
+
+/* Read-only mode: inputs are locked and add/move/remove tools hidden, but lists and sections can still be expanded to read. */
+const ReadOnlyCtx = createContext(false);
+export const useReadOnly = () => useContext(ReadOnlyCtx);
+export function ReadOnly({ value, children }: { value: boolean; children: React.ReactNode }) {
+  return <ReadOnlyCtx.Provider value={value}>{children}</ReadOnlyCtx.Provider>;
+}
 
 export function SchemaForm({ fields, value, onChange }: { fields: Field[]; value: Obj; onChange: (v: Obj) => void }) {
   const v = value || {};
@@ -25,14 +33,17 @@ function FieldRow({ f, value, onChange }: { f: Field; value: any; onChange: (v: 
   const wide = f.wide ?? WIDE_TYPES.has(f.type);
   const group = ["list", "object", "strings", "table", "link", "scrapers"].includes(f.type);
   const Label = group ? "span" : "label";
+  const ro = useReadOnly();
   return (
     <div className={"f-row" + (wide ? " wide" : "") + (f.type === "boolean" ? " f-bool" : "")}>
       {f.type === "boolean" ? (
-        <label className="f-check"><input type="checkbox" checked={!!value} onChange={e => onChange(e.target.checked)} /> {f.label}</label>
+        <label className="f-check"><input type="checkbox" checked={!!value} disabled={ro} onChange={e => onChange(e.target.checked)} /> {f.label}</label>
       ) : (
         <Label className="f-label" {...(group ? {} : { htmlFor: id })}>{f.label}</Label>
       )}
-      {f.type !== "boolean" ? <FieldInput id={id} f={f} value={value} onChange={onChange} /> : null}
+      {f.type === "boolean" ? null : ro && f.type !== "list" && f.type !== "object"
+        ? <fieldset className="a-fieldset" disabled><FieldInput id={id} f={f} value={value} onChange={onChange} /></fieldset>
+        : <FieldInput id={id} f={f} value={value} onChange={onChange} />}
       {f.help ? <small className="f-help">{f.help}</small> : null}
     </div>
   );
@@ -88,6 +99,7 @@ export function NumInput({ id, value, onChange, className = "f-in" }: { id?: str
 }
 
 function HtmlInput({ id, rows, value, onChange }: { id?: string; rows: number; value: string; onChange: (v: string) => void }) {
+  const canMedia = useCan()("media.view");
   const [preview, setPreview] = useState(false);
   const [picking, setPicking] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
@@ -118,7 +130,7 @@ function HtmlInput({ id, rows, value, onChange }: { id?: string; rows: number; v
             <button type="button" title="Link" onClick={() => { const url = prompt("Link address", "https://"); if (url) wrap(`<a href="${url.replace(/"/g, "&quot;")}">`, "</a>"); }}>Link</button>
             <button type="button" title="Bullet list" onClick={() => wrap("<ul>\n  <li>", "</li>\n</ul>")}>• List</button>
             <button type="button" title="Code" onClick={() => wrap("<code>", "</code>")}>{"</>"}</button>
-            <button type="button" title="Insert image" onClick={() => setPicking(true)}>Image</button>
+            {canMedia ? <button type="button" title="Insert image" onClick={() => setPicking(true)}>Image</button> : null}
           </>
         ) : null}
       </div>
@@ -131,6 +143,7 @@ function HtmlInput({ id, rows, value, onChange }: { id?: string; rows: number; v
 }
 
 function ImageInput({ id, value, onChange }: { id?: string; value: string; onChange: (v: string) => void }) {
+  const canMedia = useCan()("media.view");
   const [picking, setPicking] = useState(false);
   return (
     <div className="f-image">
@@ -138,7 +151,7 @@ function ImageInput({ id, value, onChange }: { id?: string; value: string; onCha
       <div className="f-image-ctl">
         <input id={id} className="f-in" type="text" value={value} placeholder="Image URL or choose from the library" onChange={e => onChange(e.target.value)} />
         <div className="a-actions">
-          <button type="button" className="a-btn sm" onClick={() => setPicking(true)}>Choose…</button>
+          {canMedia ? <button type="button" className="a-btn sm" onClick={() => setPicking(true)}>Choose…</button> : null}
           {value ? <button type="button" className="a-btn sm ghost" onClick={() => onChange("")}>Remove</button> : null}
         </div>
       </div>
@@ -195,6 +208,7 @@ function StringsInput({ value, onChange, placeholder }: { value: any; onChange: 
 
 function ListInput({ f, value, onChange }: { f: Extract<Field, { type: "list" }>; value: any; onChange: (v: Obj[]) => void }) {
   const list: Obj[] = Array.isArray(value) ? value : [];
+  const ro = useReadOnly();
   const [open, setOpen] = useState<Set<number>>(() => new Set(list.length <= 2 ? list.map((_, i) => i) : []));
   const toggle = (i: number) => setOpen(s => { const n = new Set(s); n.has(i) ? n.delete(i) : n.add(i); return n; });
   const summary = (it: Obj, i: number) => {
@@ -209,15 +223,15 @@ function ListInput({ f, value, onChange }: { f: Extract<Field, { type: "list" }>
             <button type="button" className="f-item-toggle" onClick={() => toggle(i)} aria-expanded={open.has(i)}>
               <span className="f-caret">▸</span><span className="f-item-title">{summary(it, i)}</span>
             </button>
-            <ItemTools i={i} n={list.length}
+            {ro ? null : <ItemTools i={i} n={list.length}
               onMove={d => { onChange(move(list, i, d)); setOpen(new Set()); }}
               onCopy={() => onChange([...list.slice(0, i + 1), structuredClone(it), ...list.slice(i + 1)])}
-              onRemove={() => { if (confirm(`Remove "${summary(it, i)}"?`)) { onChange(list.filter((_, k) => k !== i)); setOpen(new Set()); } }} />
+              onRemove={() => { if (confirm(`Remove "${summary(it, i)}"?`)) { onChange(list.filter((_, k) => k !== i)); setOpen(new Set()); } }} />}
           </div>
           {open.has(i) ? <div className="f-item-body"><SchemaForm fields={f.fields} value={it} onChange={nv => onChange(list.map((x, k) => (k === i ? nv : x)))} /></div> : null}
         </div>
       ))}
-      <button type="button" className="a-btn sm" onClick={() => { onChange([...list, emptyObject(f.fields)]); setOpen(s => new Set(s).add(list.length)); }}>+ Add {f.label.toLowerCase().replace(/s$/, "")}</button>
+      {ro ? null : <button type="button" className="a-btn sm" onClick={() => { onChange([...list, emptyObject(f.fields)]); setOpen(s => new Set(s).add(list.length)); }}>+ Add {f.label.toLowerCase().replace(/s$/, "")}</button>}
     </div>
   );
 }

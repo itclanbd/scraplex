@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { dbError, fail, json, requireAdmin } from "@/lib/admin-api";
+import { dbError, fail, json, requirePerm } from "@/lib/admin-api";
 import { MAIL_COLUMNS, MAIL_DEFAULTS, isEmail, loadMailSettings, mailProblem, recipients, type MailSettings } from "@/lib/mail";
 import { hasServiceKey } from "@/lib/supabase/admin";
 
@@ -10,13 +10,13 @@ const forBrowser = (m: MailSettings) => {
 };
 
 export async function GET() {
-  const ctx = await requireAdmin(); if (ctx instanceof NextResponse) return ctx;
+  const ctx = await requirePerm("mail.manage"); if (ctx instanceof NextResponse) return ctx;
   try { return json(forBrowser(await loadMailSettings(ctx.supabase))); }
   catch (e) { return fail(missingTable(e), 400); }
 }
 
 export async function PUT(req: Request) {
-  const ctx = await requireAdmin(); if (ctx instanceof NextResponse) return ctx;
+  const ctx = await requirePerm("mail.manage"); if (ctx instanceof NextResponse) return ctx;
   const body = await req.json().catch(() => ({}));
   let current: MailSettings;
   try { current = await loadMailSettings(ctx.supabase); } catch (e) { return fail(missingTable(e), 400); }

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Modal } from "./ui";
-import { SchemaForm } from "./fields";
+import { SchemaForm, useReadOnly } from "./fields";
 import { SECTION_TYPES, emptyObject, type Field } from "@/lib/cms/schemas";
 import { uid } from "@/lib/util";
 import type { Section } from "@/lib/types";
@@ -23,6 +23,7 @@ function summary(s: Section) {
 export function SectionsEditor({ sections, onChange }: { sections: Section[]; onChange: (s: Section[]) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState<number | null>(null);
+  const ro = useReadOnly();
 
   const update = (i: number, s: Section) => onChange(sections.map((x, k) => (k === i ? s : x)));
   const move = (i: number, d: number) => {
@@ -53,7 +54,7 @@ export function SectionsEditor({ sections, onChange }: { sections: Section[]; on
                 <span className="sx-sum">{summary(s)}</span>
                 {s.anchor ? <code className="sx-anchor">#{s.anchor}</code> : null}
               </button>
-              <span className="f-tools">
+              {ro ? (s.enabled === false ? <span className="a-badge">hidden</span> : null) : <span className="f-tools">
                 <label className="sx-on" title={s.enabled === false ? "Hidden on the site" : "Shown on the site"}>
                   <input type="checkbox" checked={s.enabled !== false} onChange={e => update(i, { ...s, enabled: e.target.checked })} /> Show
                 </label>
@@ -61,7 +62,7 @@ export function SectionsEditor({ sections, onChange }: { sections: Section[]; on
                 <button type="button" title="Move down" disabled={i === sections.length - 1} onClick={() => move(i, 1)}>↓</button>
                 <button type="button" title="Duplicate" onClick={() => onChange([...sections.slice(0, i + 1), { ...structuredClone(s), id: uid(), anchor: "" }, ...sections.slice(i + 1)])}>⧉</button>
                 <button type="button" title="Delete" className="danger" onClick={() => { if (confirm(`Delete the "${t?.label || s.type}" section?`)) onChange(sections.filter((_, k) => k !== i)); }}>×</button>
-              </span>
+              </span>}
             </div>
             {isOpen ? (
               <div className="sx-body">
@@ -78,11 +79,11 @@ export function SectionsEditor({ sections, onChange }: { sections: Section[]; on
                 </details>
               </div>
             ) : null}
-            <button type="button" className="sx-insert" title="Add a section here" onClick={() => setAdding(i + 1)}>+</button>
+            {ro ? null : <button type="button" className="sx-insert" title="Add a section here" onClick={() => setAdding(i + 1)}>+</button>}
           </div>
         );
       })}
-      <button type="button" className="a-btn" onClick={() => setAdding(sections.length)}>+ Add section</button>
+      {ro ? null : <button type="button" className="a-btn" onClick={() => setAdding(sections.length)}>+ Add section</button>}
       {adding !== null ? (
         <Modal title="Add a section" onClose={() => setAdding(null)} wide>
           <div className="sx-types">

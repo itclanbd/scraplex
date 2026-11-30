@@ -304,3 +304,34 @@ html:has(.a-body) { scroll-padding-bottom: 90px; }
 .mail-test { display: flex; gap: 8px; max-width: 520px; margin-bottom: 6px; }
 .a-err-text { color: var(--a-err); }
 .a-card + .a-card, .a-warn + .a-card { margin-top: 20px; }
+
+/* Permissions */
+.a-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.a-fieldset.a-inline { display: inline-flex; }
+.a-fieldset[disabled] .f-in, .a-fieldset[disabled] .f-tools, .a-fieldset[disabled] .sx-insert { opacity: .75; }
+.a-fieldset[disabled] .a-btn { display: none; }
+.a-readonly { margin-bottom: 16px; }
+.a-denied { max-width: 520px; margin: 10vh auto; text-align: center; }
+.a-denied h1 { font-size: 22px; margin-bottom: 8px; }
+.a-denied p { color: var(--a-muted); }
+.a-tabs a { font-weight: 600; padding: 7px 14px; border-radius: 20px; border: 1px solid var(--a-line); background: var(--a-surface); color: var(--a-muted); text-decoration: none; }
+.a-tabs a[aria-selected="true"] { background: var(--a-ink); color: var(--a-bg); border-color: var(--a-ink); }
+
+/* Users and roles */
+.u-who { display: flex; align-items: center; gap: 10px; }
+.u-who .a-badge { margin-left: 6px; }
+.u-off td { opacity: .6; }
+.u-pw { display: flex; gap: 6px; }
+.u-pw .f-in { font-family: var(--a-mono); }
+.u-cred { background: var(--a-sunk); padding: 12px 14px; border-radius: 8px; font-size: 13px; white-space: pre-wrap; user-select: all; }
+.u-split { justify-content: space-between; }
+.r-matrix { display: grid; gap: 4px; margin-top: 18px; }
+.r-group { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--a-line); }
+.r-group > b { font-size: 14px; padding-top: 2px; }
+.r-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; }
+.r-item { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; font-weight: 550; cursor: pointer; }
+.r-item input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--a-ink); flex: none; }
+.r-item small { display: block; font-weight: 400; color: var(--a-muted); font-size: 12px; }
+.r-item.r-na { opacity: .45; cursor: not-allowed; }
+@media (max-width: 760px) { .r-group { grid-template-columns: 1fr; } }
+.f-in:disabled, .f-in[readonly] { background: var(--a-sunk); color: var(--a-ink); cursor: default; }

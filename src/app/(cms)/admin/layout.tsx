@@ -1,29 +1,36 @@
+import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { SetupNotice } from "@/components/admin/SetupNotice";
+import { requireUser } from "@/lib/admin-api";
 import { getSettings } from "@/lib/data";
 import { hasSupabase } from "@/lib/supabase/env";
-import { serverClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   if (!hasSupabase) return <SetupNotice />;
-  const supabase = await serverClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const [{ data: profile }, settings] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-    getSettings(),
-  ]);
-  if (!profile || !["admin", "editor"].includes(profile.role)) {
+  // Same check the API uses: signed in, account active, role with at least one permission.
+  const ctx = await requireUser();
+  if (ctx instanceof NextResponse) {
+    if (ctx.status === 401) redirect("/login");
     return (
       <div className="lg-wrap"><div className="lg-card setup">
         <h1>No CMS access</h1>
-        <p>You&apos;re signed in as {user.email}, but this account has no CMS role. Ask an admin to set your role to editor in the <code>profiles</code> table.</p>
+        <p>Your account is signed in, but it&apos;s disabled or its role has no permissions. Ask an administrator to give you a role.</p>
+        <form action="/auth/signout" method="post"><button className="a-btn">Sign out</button></form>
       </div></div>
     );
   }
-  return <AdminShell initial={{ ...(profile as Profile), email: user.email || profile.email }} siteName={settings.site_name} brandMark={settings.brand_mark}>{children}</AdminShell>;
+  const [{ data: profile }, settings] = await Promise.all([
+    ctx.supabase.from("profiles").select("*").eq("id", ctx.userId).maybeSingle(),
+    getSettings(),
+  ]);
+  const initial = { ...(profile as Profile), email: ctx.email || profile?.email || "" };
+  return (
+    <AdminShell initial={initial} permissions={ctx.perms} siteName={settings.site_name} brandMark={settings.brand_mark}>
+      {children}
+    </AdminShell>
+  );
 }

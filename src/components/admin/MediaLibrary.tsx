@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { Modal, Loading, ErrorBox, Empty, useToast } from "./ui";
+import { useCan } from "./perms";
 import { errorMessage, useDeleteMediaMutation, useListMediaQuery, useUploadMediaMutation } from "@/lib/store/api";
 import type { MediaFile } from "@/lib/types";
 
@@ -18,6 +19,7 @@ export function MediaLibrary({ onPick }: { onPick?: (m: MediaFile) => void }) {
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const toast = useToast();
+  const c = useCan(), canUpload = c("media.upload"), canDelete = c("media.delete");
 
   async function send(files: FileList | File[]) {
     const list = [...files];
@@ -36,6 +38,7 @@ export function MediaLibrary({ onPick }: { onPick?: (m: MediaFile) => void }) {
 
   return (
     <div className="m-lib">
+      {canUpload ? (
       <div
         className={"m-drop" + (drag ? " on" : "")}
         onDragOver={e => { e.preventDefault(); setDrag(true); }}
@@ -47,6 +50,7 @@ export function MediaLibrary({ onPick }: { onPick?: (m: MediaFile) => void }) {
         <span>or drop them here. Images, PDFs or MP4, up to 10 MB each.</span>
         {busy ? <span className="m-busy"><span className="a-spin" /> Uploading {busy}…</span> : null}
       </div>
+      ) : null}
       <input className="f-in m-search" placeholder="Search files" value={q} onChange={e => setQ(e.target.value)} />
       {isLoading ? <Loading /> : error ? <ErrorBox text={errorMessage(error)} retry={refetch} /> : !files.length ? (
         <Empty>{q ? "No files match." : "No files yet. Upload one to get started."}</Empty>
@@ -62,11 +66,11 @@ export function MediaLibrary({ onPick }: { onPick?: (m: MediaFile) => void }) {
               {!onPick ? (
                 <div className="m-ctl">
                   <button type="button" className="a-btn sm" onClick={async () => { try { await navigator.clipboard.writeText(m.url); toast("Link copied."); } catch { prompt("Copy this link", m.url); } }}>Copy link</button>
-                  <button type="button" className="a-btn sm danger" onClick={async () => {
+                  {canDelete ? <button type="button" className="a-btn sm danger" onClick={async () => {
                     if (!confirm(`Delete ${m.name}? Pages that use it will show a broken image.`)) return;
                     const r = await remove(m.path);
                     toast("error" in r ? errorMessage(r.error) : "Deleted.", "error" in r ? "err" : "ok");
-                  }}>Delete</button>
+                  }}>Delete</button> : null}
                 </div>
               ) : null}
             </figure>

@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
-import { dbError, fail, json, purgeSite, requireEditor } from "@/lib/admin-api";
+import { dbError, fail, json, purgeSite, requirePerm } from "@/lib/admin-api";
 import { seedSettings } from "@/lib/seed";
 import { deepMerge, isPlainObject } from "@/lib/util";
 
 export async function GET() {
-  const ctx = await requireEditor(); if (ctx instanceof NextResponse) return ctx;
+  const ctx = await requirePerm("settings.view"); if (ctx instanceof NextResponse) return ctx;
   const { data, error } = await ctx.supabase.from("settings").select("data, updated_at").eq("id", 1).maybeSingle();
   if (error) return dbError(error);
   return json({ ...deepMerge(seedSettings, data?.data || {}), _updated_at: data?.updated_at || null });
 }
 
 export async function PUT(req: Request) {
-  const ctx = await requireEditor(); if (ctx instanceof NextResponse) return ctx;
+  const ctx = await requirePerm("settings.edit"); if (ctx instanceof NextResponse) return ctx;
   const body = await req.json().catch(() => null);
   if (!isPlainObject(body)) return fail("Settings must be an object.");
   delete body._updated_at;

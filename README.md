@@ -17,10 +17,10 @@ Without Supabase settings the site renders its built-in starting content (`src/l
 ## Connect Supabase
 
 1. **Create a project** at supabase.com.
-2. **Create the tables**: open *SQL Editor* and run `supabase/migrations/0001_init.sql`, then `supabase/migrations/0002_mail.sql`. They create the tables, row-level security, the `media` storage bucket, the profile trigger and the admin-only email settings. Both are safe to run again.
+2. **Create the tables**: open *SQL Editor* and run the files in `supabase/migrations/` in order: `0001_init.sql`, `0002_mail.sql`, `0003_roles.sql`. They create the tables, the `media` storage bucket, the email settings, and the roles with the row-level security that enforces them. Each is safe to run again.
 3. **Auth settings** (*Authentication*):
    - *Sign In / Providers → Email*: turn **off** "Allow new users to sign up". CMS users are created by an admin, not by sign-up. Anyone who does sign up gets the role `none` and cannot open the CMS.
-   - *URL Configuration*: set the Site URL to your domain and add `https://YOUR-DOMAIN/admin/profile` (and `http://localhost:3000/admin/profile`) to the redirect URLs. Password-reset and email-change links land there.
+   - *URL Configuration*: set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback` (and `http://localhost:3000/auth/callback`) to the redirect URLs. Password-reset and email-change links go through it.
 4. **Environment**: copy `.env.example` to `.env.local` and fill in the URL, the anon (publishable) key, the secret (service role) key, and the default admin's email, name and password.
 5. **Seed**:
    ```bash
@@ -46,6 +46,8 @@ Import the repo and set these in *Project → Settings → Environment Variables
 | **Leads** | Submissions from the free-pilot form: status, private notes, whether the email notification went out (and why not), CSV export. |
 | **Settings** | Site name, logo letters, header button, footer text, site-wide CTA band, general FAQ, Search Console verification, Google Analytics, default social image, and every heading and label on scraper and guide pages. |
 | **Settings → Email** (admins) | SMTP server (with presets for Gmail, Microsoft 365, Zoho, Brevo, Resend, SendGrid, Mailgun and Amazon SES), sender, who gets notified, an optional auto-reply to the sender, and a test button. The SMTP password is write-only and never sent back to the browser. |
+| **Users** | Add people with a password and a role, change roles, disable or remove accounts, reset passwords. Needs `SUPABASE_SERVICE_ROLE_KEY` on the server. |
+| **Roles and permissions** | Built-in roles (Administrator, Editor, Author, Sales, No access) plus your own: tick what each role may do in pages, menus, scrapers, guides, media, leads, settings, email, users and roles. |
 | **Profile** | Name, photo, password and sign-in email. |
 
 ### Free-pilot form emails
@@ -83,6 +85,11 @@ scripts/seed.ts          `npm run seed`
 1. Add its fields to `SECTION_TYPES` in `src/lib/cms/schemas.ts`. The CMS form appears automatically.
 2. Add a renderer under the same key in `RENDER` in `src/components/sections/index.tsx`.
 
-### Roles
+### Roles and permissions
 
-`profiles.role` is `admin`, `editor` or `none`. Today admins and editors have the same rights; `public.is_editor()` and `public.is_admin()` in the migration are the places to split them later. Only an admin can change someone's role. To add a user: invite them from Supabase *Authentication → Users*, then set their role in the `profiles` table.
+A role is a list of permissions such as `pages.edit` (all names are in `src/lib/permissions.ts`). The rules are enforced three times: the CMS hides what a role can't do, the API refuses it, and Postgres row-level security (`0003_roles.sql`) refuses it again, so a bug in one layer doesn't open the data.
+
+- **Drafts vs. live:** *Create and edit drafts* only covers drafts. Changing anything that is live (or making it live) needs *Publish* too. Authors write drafts; editors publish them.
+- **No escalation:** you can only give out, edit or remove roles and users whose permissions you have yourself. Nobody can change their own role or disable themselves, and the last active administrator can't be removed.
+- **Administrator** always has every permission. **No access** has none; anyone who signs up on their own lands there.
+- **Disabling** an account blocks sign-in at once and empties the user's permissions, so their open session stops working too.

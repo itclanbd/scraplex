@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { fail, json, requireAdmin } from "@/lib/admin-api";
+import { fail, json, requirePerm } from "@/lib/admin-api";
 import { MAIL_DEFAULTS, isEmail, loadMailSettings, mailError, mailProblem, sendMail, type MailSettings } from "@/lib/mail";
 import { getSettings } from "@/lib/data";
 
 /* POST /api/admin/mail/test: send a test email with the settings on screen (saved password if the field is blank). */
 export async function POST(req: Request) {
-  const ctx = await requireAdmin(); if (ctx instanceof NextResponse) return ctx;
+  const ctx = await requirePerm("mail.manage"); if (ctx instanceof NextResponse) return ctx;
   const body = await req.json().catch(() => ({}));
   const to = String(body.to || "").trim();
   if (!isEmail(to)) return fail("Enter an email address to send the test to.");

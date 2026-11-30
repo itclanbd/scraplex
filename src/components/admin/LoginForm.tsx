@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { browserClient } from "@/lib/supabase/browser";
 
-export function LoginForm({ next, siteName, brandMark }: { next: string; siteName: string; brandMark: string }) {
+export function LoginForm({ next, siteName, brandMark, initialError = "" }: { next: string; siteName: string; brandMark: string; initialError?: string }) {
   const [email, setEmail] = useState(""), [password, setPassword] = useState("");
-  const [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const [error, setError] = useState(initialError), [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"login" | "reset">("login"), [sent, setSent] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -12,7 +12,7 @@ export function LoginForm({ next, siteName, brandMark }: { next: string; siteNam
     setError(""); setBusy(true);
     const auth = browserClient().auth;
     if (mode === "reset") {
-      const { error } = await auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/admin/profile` });
+      const { error } = await auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/auth/callback?next=/admin/profile` });
       setBusy(false);
       if (error) setError(error.message); else setSent(true);
       return;
@@ -20,7 +20,9 @@ export function LoginForm({ next, siteName, brandMark }: { next: string; siteNam
     const { error } = await auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
       setBusy(false);
-      setError(error.message === "Invalid login credentials" ? "That email and password don't match. Try again." : error.message);
+      setError(error.message === "Invalid login credentials" ? "That email and password don't match. Try again."
+        : /banned/i.test(error.message) ? "This account is disabled. Ask an administrator to turn it back on."
+        : error.message);
       return;
     }
     // Full navigation so the server sees the new session cookie.

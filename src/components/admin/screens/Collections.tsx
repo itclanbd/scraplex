@@ -3,8 +3,9 @@ import { useState } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, Empty, ErrorBox, Header, Loading, Modal, SaveBar, Status, timeAgo, useToast } from "../ui";
-import { NumInput, SchemaForm } from "../fields";
+import { NumInput, ReadOnly, SchemaForm } from "../fields";
 import { useDraft } from "../useDraft";
+import { ReadOnlyNote, StatusSelect, useDocAccess } from "../perms";
 import { SeoPreview } from "./Pages";
 import { guideFields, scraperFields } from "@/lib/cms/schemas";
 import {
@@ -19,9 +20,10 @@ import type { Guide, Scraper } from "@/lib/types";
 export function ScrapersList() {
   const { data, isLoading, error, refetch } = useListScrapersQuery();
   const [creating, setCreating] = useState(false);
+  const { canCreate } = useDocAccess("scrapers");
   return (
     <>
-      <Header title="Scrapers" sub="Each scraper gets its own page at /scrapers/<slug>, a card on the home page and a spot in the demo and pricing calculator." actions={<button className="a-btn primary" onClick={() => setCreating(true)}>New scraper</button>} />
+      <Header title="Scrapers" sub="Each scraper gets its own page at /scrapers/<slug>, a card on the home page and a spot in the demo and pricing calculator." actions={canCreate ? <button className="a-btn primary" onClick={() => setCreating(true)}>New scraper</button> : null} />
       <Card>
         {isLoading ? <Loading /> : error ? <ErrorBox text={errorMessage(error)} retry={refetch} /> : !data?.length ? <Empty>No scrapers yet.</Empty> : (
           <table className="a-table">
@@ -52,27 +54,29 @@ export function ScraperEdit({ id }: { id: string }) {
   const [del] = useDeleteScraperMutation();
   const router = useRouter(), toast = useToast();
   const { draft, setDraft, dirty, saving, save: doSave, reset } = useDraft<Scraper>(data, d => save({ ...d, price: Number(d.price) }) as any);
+  const acc = useDocAccess("scrapers", data?.status);
   if (isLoading || (!draft && !error)) return <Loading />;
   if (error || !draft) return <ErrorBox text={errorMessage(error)} retry={refetch} />;
   return (
     <>
       <Header back={{ href: "/admin/scrapers", label: "Scrapers" }} title={draft.name || "(unnamed)"}
         sub={<><code>/scrapers/{draft.slug}</code> · <Status value={draft.status} /> · updated {timeAgo(data?.updated_at)}</>}
-        actions={<StatusControls status={draft.status} sort={draft.sort} href={`/scrapers/${draft.slug}`} onChange={p => setDraft({ ...draft, ...p })} />} />
+        actions={<StatusControls acc={acc} status={draft.status} sort={draft.sort} href={`/scrapers/${draft.slug}`} onChange={p => setDraft({ ...draft, ...p })} />} />
+      <ReadOnlyNote text={acc.reason} />
       <div className="a-split">
-        <div className="a-split-main"><Card><SchemaForm fields={scraperFields} value={draft} onChange={v => setDraft(v as Scraper)} /></Card></div>
+        <div className="a-split-main"><ReadOnly value={!acc.canEdit}><Card><SchemaForm fields={scraperFields} value={draft} onChange={v => setDraft(v as Scraper)} /></Card></ReadOnly></div>
         <div className="a-split-side">
           <Card title="Search preview"><SeoPreview title={draft.seo_title || `${draft.name} | Scraplex`} desc={draft.seo_description || draft.short} path={`/scrapers/${draft.slug}`} /></Card>
-          <Card title="Danger zone">
+          {acc.canDelete ? <Card title="Danger zone">
             <button className="a-btn danger" onClick={async () => {
               if (!confirm(`Delete ${draft.name}? Guides that point to it will lose their scraper box.`)) return;
               const r = await del(draft.id);
               if ("error" in r) toast(errorMessage(r.error), "err"); else { toast("Scraper deleted."); router.push("/admin/scrapers"); }
             }}>Delete scraper</button>
-          </Card>
+          </Card> : null}
         </div>
       </div>
-      <SaveBar dirty={dirty} saving={saving} onSave={doSave} onReset={reset} />
+      {acc.canEdit ? <SaveBar dirty={dirty} saving={saving} onSave={doSave} onReset={reset} /> : null}
     </>
   );
 }
@@ -81,9 +85,10 @@ export function ScraperEdit({ id }: { id: string }) {
 export function GuidesList() {
   const { data, isLoading, error, refetch } = useListGuidesQuery();
   const [creating, setCreating] = useState(false);
+  const { canCreate } = useDocAccess("guides");
   return (
     <>
-      <Header title="Guides" sub="Step-by-step articles at /guides/<slug>. Newest date first on the site." actions={<button className="a-btn primary" onClick={() => setCreating(true)}>New guide</button>} />
+      <Header title="Guides" sub="Step-by-step articles at /guides/<slug>. Newest date first on the site." actions={canCreate ? <button className="a-btn primary" onClick={() => setCreating(true)}>New guide</button> : null} />
       <Card>
         {isLoading ? <Loading /> : error ? <ErrorBox text={errorMessage(error)} retry={refetch} /> : !data?.length ? <Empty>No guides yet.</Empty> : (
           <table className="a-table">
@@ -113,6 +118,7 @@ export function GuideEdit({ id }: { id: string }) {
   const [del] = useDeleteGuideMutation();
   const router = useRouter(), toast = useToast();
   const { draft, setDraft, dirty, saving, save: doSave, reset } = useDraft<Guide>(data, d => save(d) as any);
+  const acc = useDocAccess("guides", data?.status);
   if (isLoading || (!draft && !error)) return <Loading />;
   if (error || !draft) return <ErrorBox text={errorMessage(error)} retry={refetch} />;
   const missing = draft.toc.filter(t => t.id && !new RegExp(`id=["']${t.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`).test(draft.body) && t.id !== "faq");
@@ -120,35 +126,34 @@ export function GuideEdit({ id }: { id: string }) {
     <>
       <Header back={{ href: "/admin/guides", label: "Guides" }} title={draft.title || "(untitled)"}
         sub={<><code>/guides/{draft.slug}</code> · <Status value={draft.status} /> · updated {timeAgo(data?.updated_at)}</>}
-        actions={<StatusControls status={draft.status} href={`/guides/${draft.slug}`} onChange={p => setDraft({ ...draft, ...p })} />} />
+        actions={<StatusControls acc={acc} status={draft.status} href={`/guides/${draft.slug}`} onChange={p => setDraft({ ...draft, ...p })} />} />
+      <ReadOnlyNote text={acc.reason} />
       <div className="a-split">
-        <div className="a-split-main"><Card><SchemaForm fields={guideFields} value={draft} onChange={v => setDraft(v as Guide)} /></Card></div>
+        <div className="a-split-main"><ReadOnly value={!acc.canEdit}><Card><SchemaForm fields={guideFields} value={draft} onChange={v => setDraft(v as Guide)} /></Card></ReadOnly></div>
         <div className="a-split-side">
           <Card title="Search preview"><SeoPreview title={draft.seo_title || `${draft.title} | Scraplex`} desc={draft.seo_description || draft.description} path={`/guides/${draft.slug}`} /></Card>
           {missing.length ? <Card title="Check the contents"><p className="a-warn">These contents entries have no matching heading id in the body: {missing.map(m => <code key={m.id}>{m.id}</code>)}</p></Card> : null}
-          <Card title="Danger zone">
+          {acc.canDelete ? <Card title="Danger zone">
             <button className="a-btn danger" onClick={async () => {
               if (!confirm(`Delete "${draft.title}"?`)) return;
               const r = await del(draft.id);
               if ("error" in r) toast(errorMessage(r.error), "err"); else { toast("Guide deleted."); router.push("/admin/guides"); }
             }}>Delete guide</button>
-          </Card>
+          </Card> : null}
         </div>
       </div>
-      <SaveBar dirty={dirty} saving={saving} onSave={doSave} onReset={reset} />
+      {acc.canEdit ? <SaveBar dirty={dirty} saving={saving} onSave={doSave} onReset={reset} /> : null}
     </>
   );
 }
 
 /* ---------- Shared ---------- */
-function StatusControls({ status, sort, href, onChange }: { status: string; sort?: number; href: string; onChange: (p: any) => void }) {
+function StatusControls({ acc, status, sort, href, onChange }: { acc: ReturnType<typeof useDocAccess>; status: string; sort?: number; href: string; onChange: (p: any) => void }) {
   return (
     <>
       <a className="a-btn ghost" href={href} target="_blank" rel="noopener">View ↗</a>
-      {sort !== undefined ? <label className="a-inline">Order <NumInput className="f-in a-num" value={sort} onChange={v => onChange({ sort: v })} /></label> : null}
-      <select className="f-in a-status-sel" value={status} onChange={e => onChange({ status: e.target.value })} aria-label="Status">
-        <option value="published">Published</option><option value="draft">Draft</option>
-      </select>
+      {sort !== undefined ? <label className="a-inline">Order <fieldset className="a-fieldset a-inline" disabled={!acc.canEdit}><NumInput className="f-in a-num" value={sort} onChange={v => onChange({ sort: v })} /></fieldset></label> : null}
+      <StatusSelect value={status} onChange={v => onChange({ status: v })} canPublish={acc.canPublish} disabled={!acc.canEdit} />
     </>
   );
 }

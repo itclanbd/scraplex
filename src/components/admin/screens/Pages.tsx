@@ -3,9 +3,10 @@ import { useState } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, Empty, ErrorBox, Header, Loading, Modal, SaveBar, Status, timeAgo, useToast } from "../ui";
-import { SchemaForm } from "../fields";
+import { ReadOnly, SchemaForm } from "../fields";
 import { SectionsEditor } from "../SectionsEditor";
 import { useDraft } from "../useDraft";
+import { ReadOnlyNote, StatusSelect, useDocAccess } from "../perms";
 import { pageMetaFields } from "@/lib/cms/schemas";
 import { errorMessage, useCreatePageMutation, useDeletePageMutation, useGetPageQuery, useListPagesQuery, useSavePageMutation } from "@/lib/store/api";
 import { slugify } from "@/lib/util";
@@ -14,9 +15,10 @@ import type { Page } from "@/lib/types";
 export function PagesList() {
   const { data, isLoading, error, refetch } = useListPagesQuery();
   const [creating, setCreating] = useState(false);
+  const { canCreate } = useDocAccess("pages");
   return (
     <>
-      <Header title="Pages" sub="Every page on the site is a list of sections you can edit, reorder and hide." actions={<button className="a-btn primary" onClick={() => setCreating(true)}>New page</button>} />
+      <Header title="Pages" sub="Every page on the site is a list of sections you can edit, reorder and hide." actions={canCreate ? <button className="a-btn primary" onClick={() => setCreating(true)}>New page</button> : null} />
       <Card>
         {isLoading ? <Loading /> : error ? <ErrorBox text={errorMessage(error)} retry={refetch} /> : !data?.length ? <Empty>No pages yet.</Empty> : (
           <table className="a-table">
@@ -74,6 +76,7 @@ export function PageEdit({ id }: { id: string }) {
   const [del] = useDeletePageMutation();
   const router = useRouter(), toast = useToast();
   const { draft, setDraft, dirty, saving, save: doSave, reset } = useDraft<Page>(data, d => save(d) as any);
+  const acc = useDocAccess("pages", data?.status);
 
   if (isLoading || (!draft && !error)) return <Loading />;
   if (error || !draft) return <ErrorBox text={errorMessage(error)} retry={refetch} />;
@@ -88,22 +91,21 @@ export function PageEdit({ id }: { id: string }) {
         sub={<><code>{draft.path}</code> · <Status value={draft.status} /> · updated {timeAgo(data?.updated_at)}</>}
         actions={<>
           <a className="a-btn ghost" href={draft.path} target="_blank" rel="noopener">View ↗</a>
-          <select className="f-in a-status-sel" value={draft.status} onChange={e => set({ status: e.target.value as Page["status"] })} aria-label="Status">
-            <option value="published">Published</option><option value="draft">Draft</option>
-          </select>
+          <StatusSelect value={draft.status} onChange={status => set({ status })} canPublish={acc.canPublish} disabled={!acc.canEdit} />
         </>}
       />
+      <ReadOnlyNote text={acc.reason} />
       <div className="a-split">
-        <div className="a-split-main">
+        <div className="a-split-main"><ReadOnly value={!acc.canEdit}>
           <Card title="Sections"><SectionsEditor sections={draft.sections || []} onChange={sections => set({ sections })} /></Card>
-        </div>
+        </ReadOnly></div>
         <div className="a-split-side">
-          <Card title="Page settings">
+          <ReadOnly value={!acc.canEdit}><Card title="Page settings">
             <SchemaForm fields={locked ? pageMetaFields.filter(f => f.name !== "path") : pageMetaFields} value={{ ...draft, tip: draft.tip || { text: "", label: "", href: "" } }}
               onChange={v => set({ title: v.title, path: v.path ?? draft.path, seo_title: v.seo_title, seo_description: v.seo_description, og_image: v.og_image, noindex: v.noindex, tip: v.tip?.text ? v.tip : null })} />
             <SeoPreview title={draft.seo_title || draft.title} desc={draft.seo_description} path={draft.path} />
-          </Card>
-          {!locked ? (
+          </Card></ReadOnly>
+          {!locked && acc.canDelete ? (
             <Card title="Danger zone">
               <button className="a-btn danger" onClick={async () => {
                 if (!confirm(`Delete the page ${draft.path}? This can't be undone.`)) return;
@@ -114,7 +116,7 @@ export function PageEdit({ id }: { id: string }) {
           ) : null}
         </div>
       </div>
-      <SaveBar dirty={dirty} saving={saving} onSave={doSave} onReset={reset} />
+      {acc.canEdit ? <SaveBar dirty={dirty} saving={saving} onSave={doSave} onReset={reset} /> : null}
     </>
   );
 }
