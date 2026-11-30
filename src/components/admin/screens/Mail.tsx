@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Card, ErrorBox, Loading, SaveBar, useToast } from "../ui";
 import { useDraft } from "../useDraft";
+import { NumInput } from "../fields";
 import { errorMessage, useGetMailQuery, useGetProfileQuery, useSaveMailMutation, useTestMailMutation, type MailSettingsView } from "@/lib/store/api";
 
 const PRESETS: { key: string; label: string; host: string; port: number; secure: boolean; user?: string; note: string }[] = [
@@ -29,7 +30,7 @@ export function MailSettingsPanel() {
 
   if (isLoading || (!draft && !error)) return <Loading />;
   if (error || !draft) return <ErrorBox text={errorMessage(error)} retry={refetch} />;
-  const set = (p: Partial<MailSettingsView>) => setDraft({ ...draft, ...p });
+  const set = (p: Partial<MailSettingsView>) => { setDraft({ ...draft, ...p }); setResult(null); };
   const security = draft.smtp_secure ? "ssl" : "starttls";
 
   return (
@@ -62,7 +63,7 @@ export function MailSettingsPanel() {
           </label>
           <label className="f-row"><span className="f-label">Server</span><input className="f-in" value={draft.smtp_host} placeholder="smtp.example.com" onChange={e => set({ smtp_host: e.target.value })} /></label>
           <div className="f-grid mail-port">
-            <label className="f-row"><span className="f-label">Port</span><input className="f-in" type="number" value={draft.smtp_port} onChange={e => set({ smtp_port: Number(e.target.value) })} /></label>
+            <label className="f-row"><span className="f-label">Port</span><NumInput value={draft.smtp_port} onChange={v => set({ smtp_port: v })} /></label>
             <label className="f-row"><span className="f-label">Security</span>
               <select className="f-in" value={security} onChange={e => {
                 const ssl = e.target.value === "ssl";

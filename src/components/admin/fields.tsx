@@ -1,6 +1,6 @@
 "use client";
 /* Form engine: renders any Field[] schema (src/lib/cms/schemas.ts) as an editor. */
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { MediaPicker } from "./MediaLibrary";
 import { emptyObject, emptyValue, type Field } from "@/lib/cms/schemas";
 import { useListScrapersQuery } from "@/lib/store/api";
@@ -45,7 +45,7 @@ export function FieldInput({ id, f, value, onChange }: { id?: string; f: Field; 
     case "date":
       return <input id={id} className="f-in" type="date" value={(value ?? "").slice(0, 10)} onChange={e => onChange(e.target.value)} />;
     case "number":
-      return <input id={id} className="f-in" type="number" step="any" value={value ?? 0} onChange={e => onChange(e.target.value === "" ? 0 : Number(e.target.value))} />;
+      return <NumInput id={id} value={value} onChange={onChange} />;
     case "textarea":
       return <textarea id={id} className="f-in" rows={("rows" in f && f.rows) || 3} value={value ?? ""} onChange={e => onChange(e.target.value)} />;
     case "code":
@@ -76,6 +76,16 @@ export function FieldInput({ id, f, value, onChange }: { id?: string; f: Field; 
 }
 
 /* ---------- Inputs ---------- */
+
+/** Number field that can be cleared while typing (an empty field reads as 0 only in the saved value). */
+export function NumInput({ id, value, onChange, className = "f-in" }: { id?: string; value: any; onChange: (v: number) => void; className?: string }) {
+  const [text, setText] = useState(value === undefined || value === null ? "" : String(value));
+  useEffect(() => {
+    if (text === "" ? Number(value) !== 0 : Number(text) !== Number(value)) setText(value === undefined || value === null ? "" : String(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return <input id={id} className={className} type="number" step="any" value={text} onChange={e => { setText(e.target.value); onChange(e.target.value === "" ? 0 : Number(e.target.value)); }} />;
+}
 
 function HtmlInput({ id, rows, value, onChange }: { id?: string; rows: number; value: string; onChange: (v: string) => void }) {
   const [preview, setPreview] = useState(false);

@@ -17,11 +17,11 @@ Without Supabase settings the site renders its built-in starting content (`src/l
 ## Connect Supabase
 
 1. **Create a project** at supabase.com.
-2. **Create the tables**: open *SQL Editor*, paste `supabase/migrations/0001_init.sql` and run it. It creates the tables, row-level security, the `media` storage bucket and the profile trigger. It is safe to run again.
+2. **Create the tables**: open *SQL Editor* and run `supabase/migrations/0001_init.sql`, then `supabase/migrations/0002_mail.sql`. They create the tables, row-level security, the `media` storage bucket, the profile trigger and the admin-only email settings. Both are safe to run again.
 3. **Auth settings** (*Authentication*):
    - *Sign In / Providers → Email*: turn **off** "Allow new users to sign up". CMS users are created by an admin, not by sign-up. Anyone who does sign up gets the role `none` and cannot open the CMS.
    - *URL Configuration*: set the Site URL to your domain and add `https://YOUR-DOMAIN/admin/profile` (and `http://localhost:3000/admin/profile`) to the redirect URLs. Password-reset and email-change links land there.
-4. **Environment**: copy `.env.example` to `.env.local` and fill in the URL, the anon (publishable) key, the service role key, and the default admin's email, name and password.
+4. **Environment**: copy `.env.example` to `.env.local` and fill in the URL, the anon (publishable) key, the secret (service role) key, and the default admin's email, name and password.
 5. **Seed**:
    ```bash
    npm run seed
@@ -31,7 +31,7 @@ Without Supabase settings the site renders its built-in starting content (`src/l
 
 ## Deploy (Vercel)
 
-Import the repo and set the same variables in *Project → Settings → Environment Variables*: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`. The service role key and `ADMIN_*` are only needed where you run `npm run seed`; don't add the service role key to Vercel. Preview deployments get a `robots.txt` that blocks crawlers.
+Import the repo and set these in *Project → Settings → Environment Variables*: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. The secret key has no `NEXT_PUBLIC_` prefix, so it stays on the server and never reaches the browser. The form needs it to read the email settings when an anonymous visitor submits. Without it, leads are still saved but no email is sent. `ADMIN_*` is only needed where you run `npm run seed`. Preview deployments get a `robots.txt` that blocks crawlers.
 
 ## Using the CMS
 
@@ -43,9 +43,16 @@ Import the repo and set the same variables in *Project → Settings → Environm
 | **Scrapers** | Everything on `/scrapers/<slug>`: intro, price, facts, output fields, inputs, code sample, use cases, FAQ, related scrapers, the live-demo data and the pricing-calculator labels. |
 | **Guides** | Articles at `/guides/<slug>`: HTML body with a toolbar and preview, table of contents, FAQ, short answer, SEO. |
 | **Media** | Upload images, PDFs and MP4 (up to 10 MB) to Supabase Storage; pick them in any image field or insert them into HTML. |
-| **Leads** | Submissions from the free-pilot form: status, private notes, CSV export. |
+| **Leads** | Submissions from the free-pilot form: status, private notes, whether the email notification went out (and why not), CSV export. |
 | **Settings** | Site name, logo letters, header button, footer text, site-wide CTA band, general FAQ, Search Console verification, Google Analytics, default social image, and every heading and label on scraper and guide pages. |
+| **Settings → Email** (admins) | SMTP server (with presets for Gmail, Microsoft 365, Zoho, Brevo, Resend, SendGrid, Mailgun and Amazon SES), sender, who gets notified, an optional auto-reply to the sender, and a test button. The SMTP password is write-only and never sent back to the browser. |
 | **Profile** | Name, photo, password and sign-in email. |
+
+### Free-pilot form emails
+
+Each submission is saved as a lead, and then (when *Settings → Email* is switched on) the team gets an email with every field. Replying to it answers the sender directly. An optional auto-reply confirms receipt to the sender. Emails go out after the visitor sees "Thanks", so a slow mail server never delays the form. If sending fails, the lead is marked *failed* with the reason. The form allows 3 submissions per email address and per IP every 10 minutes; IPs are stored only as a keyed hash.
+
+Gmail and Outlook need an app password, and SMTP on port 25 is blocked on Vercel, so use 587 (STARTTLS) or 465 (SSL).
 
 Ctrl/Cmd+S saves, and the CMS warns before you leave with unsaved changes. HTML fields are trusted: anyone with CMS access can add scripts to the site, so only give access to people you trust.
 
@@ -58,7 +65,7 @@ src/app/(site)/          public site (own root layout, site.css)
   guides/[slug]/         guide template
 src/app/(cms)/           /login and /admin (own root layout, admin.css)
 src/app/api/admin/*      CMS API: checks the session, writes to Supabase, refreshes cached pages
-src/app/api/leads        free-pilot form submissions
+src/app/api/leads        free-pilot form submissions and their emails (src/lib/mail.ts)
 src/app/sitemap.ts, robots.ts
 src/proxy.ts             refreshes the Supabase session; guards /admin and /api/admin
 src/components/sections/ one component per section type (+ index.tsx registry)

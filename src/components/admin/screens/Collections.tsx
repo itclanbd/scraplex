@@ -3,7 +3,7 @@ import { useState } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, Empty, ErrorBox, Header, Loading, Modal, SaveBar, Status, timeAgo, useToast } from "../ui";
-import { SchemaForm } from "../fields";
+import { NumInput, SchemaForm } from "../fields";
 import { useDraft } from "../useDraft";
 import { SeoPreview } from "./Pages";
 import { guideFields, scraperFields } from "@/lib/cms/schemas";
@@ -145,7 +145,7 @@ function StatusControls({ status, sort, href, onChange }: { status: string; sort
   return (
     <>
       <a className="a-btn ghost" href={href} target="_blank" rel="noopener">View ↗</a>
-      {sort !== undefined ? <label className="a-inline">Order <input className="f-in a-num" type="number" value={sort} onChange={e => onChange({ sort: Number(e.target.value) })} /></label> : null}
+      {sort !== undefined ? <label className="a-inline">Order <NumInput className="f-in a-num" value={sort} onChange={v => onChange({ sort: v })} /></label> : null}
       <select className="f-in a-status-sel" value={status} onChange={e => onChange({ status: e.target.value })} aria-label="Status">
         <option value="published">Published</option><option value="draft">Draft</option>
       </select>
