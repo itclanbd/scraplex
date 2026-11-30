@@ -73,7 +73,7 @@ function transport(m: MailSettings) {
     host: m.smtp_host.trim(),
     port: Number(m.smtp_port),
     secure: !!m.smtp_secure,
-    auth: m.smtp_user ? { user: m.smtp_user.trim(), pass: m.smtp_pass } : undefined,
+    auth: m.smtp_user ? { user: m.smtp_user.trim(), pass: m.smtp_pass.trim() } : undefined,
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
     socketTimeout: 20_000,
@@ -139,8 +139,21 @@ export function autoReplyEmail(m: MailSettings, lead: Parameters<typeof leadVars
 /** Make SMTP errors readable for editors. */
 export function mailError(e: unknown): string {
   const err = e as { code?: string; responseCode?: number; message?: string; response?: string };
-  if (err?.code === "EAUTH" || err?.responseCode === 535) return "The SMTP server rejected the username or password. Gmail and Outlook need an app password.";
-  if (err?.code === "ECONNECTION" || err?.code === "ETIMEDOUT" || err?.code === "ESOCKET") return `Can't connect to the SMTP server (${err.message}). Check the server, port and security setting.`;
-  if (err?.code === "EENVELOPE") return `A recipient was refused: ${err.response || err.message}`;
-  return err?.response || err?.message || String(e);
+  const said = (err?.response || err?.message || String(e)).trim();
+  const server = ` The server said: "${said}"`;
+  // Brevo refuses unknown IPs during login with 525, which nodemailer reports as EAUTH.
+  if (/unauthori[sz]ed ip|ip address.*not (allowed|authori)/i.test(said))
+    return "The SMTP server blocked this server's IP address. In Brevo, open Security > Authorised IPs and turn the blocking off (Vercel sends from changing IPs), or approve the IP from Brevo's 'new IP' email." + server;
+  if (/not (yet )?activated|account.*(suspended|disabled|under review)/i.test(said))
+    return "The SMTP account isn't allowed to send yet. Check the account status with your email provider." + server;
+  if (/sender|from address|not verified|unverified/i.test(said))
+    return "The 'from' address isn't verified with your email provider. In Brevo, add it under Senders, Domains & Dedicated IPs > Senders, or authenticate the domain." + server;
+  if (err?.code === "EAUTH" || err?.responseCode === 535)
+    return "The SMTP server rejected the login. For Brevo the username is the SMTP login shown under SMTP & API (like 1a2b3c@smtp-brevo.com), not your account email, and the password is an SMTP key (xsmtpsib-…), not an API key. Gmail and Outlook need an app password." + server;
+  if (/wrong version number|ssl3_get_record|EPROTO/i.test(said))
+    return "The security setting doesn't match the port. Use STARTTLS with port 587, or SSL/TLS with port 465." + server;
+  if (err?.code === "ECONNECTION" || err?.code === "ETIMEDOUT" || err?.code === "ESOCKET" || err?.code === "EDNS")
+    return `Can't connect to the SMTP server. Check the server, port and security setting (587 with STARTTLS, or 465 with SSL/TLS).` + server;
+  if (err?.code === "EENVELOPE") return `A recipient was refused.` + server;
+  return said;
 }

@@ -29,7 +29,7 @@ export async function PUT(req: Request) {
   }
   // Blank password field = keep the saved one.
   if (body.clear_password) next.smtp_pass = "";
-  else if (typeof body.smtp_pass === "string" && body.smtp_pass !== "") next.smtp_pass = body.smtp_pass.slice(0, 500);
+  else if (typeof body.smtp_pass === "string" && body.smtp_pass !== "") next.smtp_pass = body.smtp_pass.trim().slice(0, 500);
 
   if (next.enabled) {
     const problem = mailProblem(next);

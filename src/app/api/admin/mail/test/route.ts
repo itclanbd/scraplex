@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     ...MAIL_DEFAULTS, ...saved,
     smtp_host: String(body.smtp_host ?? saved.smtp_host), smtp_port: Number(body.smtp_port ?? saved.smtp_port),
     smtp_secure: !!(body.smtp_secure ?? saved.smtp_secure), smtp_user: String(body.smtp_user ?? saved.smtp_user),
-    smtp_pass: body.clear_password ? "" : body.smtp_pass ? String(body.smtp_pass) : saved.smtp_pass,
+    smtp_pass: body.clear_password ? "" : body.smtp_pass ? String(body.smtp_pass).trim() : saved.smtp_pass,
     from_name: String(body.from_name ?? saved.from_name), from_email: String(body.from_email ?? saved.from_email),
   };
   const problem = mailProblem(m);
@@ -32,6 +32,8 @@ export async function POST(req: Request) {
     });
     return json({ ok: true, messageId: id });
   } catch (e) {
+    const err = e as { code?: string; response?: string; message?: string };
+    console.error("[mail/test] send failed:", err?.code, err?.response || err?.message);
     return fail(mailError(e), 400);
   }
 }
