@@ -3,7 +3,7 @@
      npm run seed            create the admin user; fill empty tables (never overwrites CMS edits)
      npm run seed -- --force also overwrite existing pages, scrapers, guides, menus and settings
      npm run seed:sql        print the content as SQL instead (no user), e.g. for the SQL editor
-
+ 
    Reads .env.local: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME. */
 import { existsSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
