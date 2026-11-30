@@ -1,0 +1,27 @@
+/* Additions for the CMS-driven site (everything else is site.css, unchanged from the static site). */
+:root { --font: var(--font-sans), "Helvetica Neue", Arial, sans-serif; --mono: var(--font-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+
+/* A section right before the dark band needs no divider. */
+.section:has(+ .band) { border-bottom: 0; }
+
+/* Header menu items with children (set up in CMS > Menus) */
+.nav-group { position: relative; display: flex; align-items: center; }
+.nav-sub { position: absolute; top: 100%; left: -14px; min-width: 210px; display: none; flex-direction: column; padding: 8px; background: var(--surface); border: 2px solid var(--ink); border-radius: 10px; box-shadow: var(--shadow); z-index: 30; }
+.nav-sub a { padding: 8px 10px !important; border: 0 !important; border-radius: 6px; color: var(--ink) !important; }
+.nav-sub a:hover { background: var(--sunk); }
+.nav-group:hover .nav-sub, .nav-group:focus-within .nav-sub { display: flex; }
+@media (max-width: 1020px) {
+  .site-head.open .nav-group { display: grid; }
+  .site-head.open .nav-sub { position: static; display: grid; border: 0; box-shadow: none; padding: 0 0 0 14px; background: transparent; }
+}
+
+/* Generic CMS sections */
+.cms-prose { margin-top: 8px; }
+.cms-prose > :first-child { margin-top: 0; }
+.cms-prose img { max-width: 100%; height: auto; border-radius: 10px; }
+.img-text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.img-text.rev .img-text-media { order: -1; }
+.img-text-copy { display: grid; gap: 18px; }
+.img-text-media img { width: 100%; height: auto; border-radius: 14px; border: 2px solid var(--ink); box-shadow: var(--shadow); }
+@media (max-width: 900px) { .img-text { grid-template-columns: 1fr; } .img-text.rev .img-text-media { order: 0; } }
+.prose-body { display: contents; }
