@@ -1,7 +1,8 @@
 "use client";
 /* Form engine: renders any Field[] schema (src/lib/cms/schemas.ts) as an editor. */
-import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useState } from "react";
 import { MediaPicker } from "./MediaLibrary";
+import { RichTextInput } from "./RichText";
 import { useCan } from "./perms";
 import { emptyObject, emptyValue, type Field } from "@/lib/cms/schemas";
 import { useListScrapersQuery } from "@/lib/store/api";
@@ -50,6 +51,7 @@ function FieldRow({ f, value, onChange }: { f: Field; value: any; onChange: (v: 
 }
 
 export function FieldInput({ id, f, value, onChange }: { id?: string; f: Field; value: any; onChange: (v: any) => void }) {
+  const ro = useReadOnly();
   switch (f.type) {
     case "text": case "url":
       return <input id={id} className="f-in" type="text" value={value ?? ""} placeholder={"placeholder" in f ? f.placeholder : undefined} onChange={e => onChange(e.target.value)} />;
@@ -62,7 +64,7 @@ export function FieldInput({ id, f, value, onChange }: { id?: string; f: Field; 
     case "code":
       return <textarea id={id} className="f-in f-code" rows={("rows" in f && f.rows) || 8} spellCheck={false} value={value ?? ""} onChange={e => onChange(e.target.value)} />;
     case "html":
-      return <HtmlInput id={id} rows={("rows" in f && f.rows) || 6} value={value ?? ""} onChange={onChange} />;
+      return <RichTextInput id={id} rows={("rows" in f && f.rows) || 6} inline={"inline" in f && f.inline} readOnly={ro} value={value ?? ""} onChange={onChange} />;
     case "select":
       return <select id={id} className="f-in" value={value ?? ""} onChange={e => onChange(e.target.value)}>{f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
     case "image":
@@ -96,50 +98,6 @@ export function NumInput({ id, value, onChange, className = "f-in" }: { id?: str
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
   return <input id={id} className={className} type="number" step="any" value={text} onChange={e => { setText(e.target.value); onChange(e.target.value === "" ? 0 : Number(e.target.value)); }} />;
-}
-
-function HtmlInput({ id, rows, value, onChange }: { id?: string; rows: number; value: string; onChange: (v: string) => void }) {
-  const canMedia = useCan()("media.view");
-  const [preview, setPreview] = useState(false);
-  const [picking, setPicking] = useState(false);
-  const ta = useRef<HTMLTextAreaElement>(null);
-  const insert = (snippet: string) => {
-    const el = ta.current; if (!el) { onChange(value + snippet); return; }
-    const a = el.selectionStart, b = el.selectionEnd;
-    onChange(value.slice(0, a) + snippet + value.slice(b));
-    requestAnimationFrame(() => { el.focus(); el.selectionStart = el.selectionEnd = a + snippet.length; });
-  };
-  const wrap = (open: string, close: string) => {
-    const el = ta.current; if (!el) return;
-    const a = el.selectionStart, b = el.selectionEnd;
-    onChange(value.slice(0, a) + open + value.slice(a, b) + close + value.slice(b));
-  };
-  return (
-    <div className="f-html">
-      <div className="f-toolbar">
-        <button type="button" onClick={() => setPreview(false)} aria-pressed={!preview}>HTML</button>
-        <button type="button" onClick={() => setPreview(true)} aria-pressed={preview}>Preview</button>
-        {!preview ? (
-          <>
-            <span className="f-sep" />
-            <button type="button" title="Paragraph" onClick={() => wrap("<p>", "</p>")}>¶</button>
-            <button type="button" title="Heading" onClick={() => wrap("<h2>", "</h2>")}>H2</button>
-            <button type="button" title="Subheading" onClick={() => wrap("<h3>", "</h3>")}>H3</button>
-            <button type="button" title="Bold" onClick={() => wrap("<strong>", "</strong>")}><b>B</b></button>
-            <button type="button" title="Italic" onClick={() => wrap("<em>", "</em>")}><i>I</i></button>
-            <button type="button" title="Link" onClick={() => { const url = prompt("Link address", "https://"); if (url) wrap(`<a href="${url.replace(/"/g, "&quot;")}">`, "</a>"); }}>Link</button>
-            <button type="button" title="Bullet list" onClick={() => wrap("<ul>\n  <li>", "</li>\n</ul>")}>• List</button>
-            <button type="button" title="Code" onClick={() => wrap("<code>", "</code>")}>{"</>"}</button>
-            {canMedia ? <button type="button" title="Insert image" onClick={() => setPicking(true)}>Image</button> : null}
-          </>
-        ) : null}
-      </div>
-      {preview
-        ? <div className="f-preview" dangerouslySetInnerHTML={{ __html: value }} />
-        : <textarea id={id} ref={ta} className="f-in f-code" rows={rows} spellCheck={false} value={value} onChange={e => onChange(e.target.value)} />}
-      {picking ? <MediaPicker onClose={() => setPicking(false)} onPick={m => { setPicking(false); insert(`<img src="${m.url}" alt="" loading="lazy">`); }} /> : null}
-    </div>
-  );
 }
 
 function ImageInput({ id, value, onChange }: { id?: string; value: string; onChange: (v: string) => void }) {

@@ -215,10 +215,38 @@ textarea.f-in { resize: vertical; min-height: 40px; }
 .f-toolbar button:hover { background: var(--a-surface); border-color: var(--a-line); }
 .f-toolbar button[aria-pressed="true"] { background: var(--a-ink); color: var(--a-bg); }
 .f-sep { width: 1px; margin: 3px 6px; background: var(--a-line); }
-.f-preview { padding: 14px 18px; max-height: 560px; overflow: auto; line-height: 1.65; }
-.f-preview img { max-width: 100%; height: auto; }
-.f-preview table { border-collapse: collapse; } .f-preview td, .f-preview th { border: 1px solid var(--a-line); padding: 4px 8px; }
-.f-preview pre { background: var(--a-sunk); padding: 10px; border-radius: 6px; overflow-x: auto; }
+.f-toolbar button:disabled { opacity: .4; cursor: default; background: transparent; border-color: transparent; }
+.f-subbar { background: var(--a-mark-soft); align-items: center; }
+.f-subbar-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--a-muted); padding: 0 8px 0 4px; }
+
+/* Visual editor: content looks close to the live page (.prose), in admin colours. */
+.f-rich { padding: 14px 18px; max-height: 70vh; overflow: auto; resize: vertical; outline: none; background: var(--a-surface); font-size: 16px; line-height: 1.65; cursor: text; overflow-wrap: anywhere; }
+.f-rich:focus { box-shadow: inset 0 0 0 2px var(--a-mark); }
+.f-rich.inline { min-height: 0; padding: 10px 14px; resize: none; }
+.f-rich.is-empty::before { content: attr(data-placeholder); color: var(--a-muted); pointer-events: none; position: absolute; }
+.f-rich > :first-child { margin-top: 0; }
+.f-rich h2 { font-size: 24px; line-height: 1.25; margin: 30px 0 12px; }
+.f-rich h3 { font-size: 18px; line-height: 1.3; margin: 22px 0 8px; }
+.f-rich h2[id]::after, .f-rich h3[id]::after { content: "#" attr(id); margin-left: 10px; padding: 1px 7px; border-radius: 5px; background: var(--a-sunk); color: var(--a-muted); font: 500 11px var(--a-mono); vertical-align: middle; user-select: none; }
+.f-rich p { margin: 0 0 14px; }
+.f-rich ul, .f-rich ol { margin: 0 0 16px; padding-left: 24px; }
+.f-rich li { margin: 4px 0; }
+.f-rich a { color: var(--a-blue); text-decoration: underline; text-underline-offset: 3px; }
+.f-rich img { max-width: 100%; height: auto; border-radius: 8px; }
+.f-rich img:hover { outline: 2px solid var(--a-mark); }
+.f-rich code { font: 14px var(--a-mono); background: var(--a-sunk); padding: 1px 5px; border-radius: 4px; }
+.f-rich .code, .f-rich pre { margin: 6px 0 18px; }
+.f-rich pre { padding: 12px 14px; border-radius: 8px; background: var(--a-sunk); border: 1px solid var(--a-line); overflow-x: auto; white-space: pre; font: 13.5px/1.55 var(--a-mono); }
+.f-rich pre code { background: none; padding: 0; font-size: inherit; }
+.f-rich .tbl { overflow-x: auto; margin: 6px 0 20px; border: 1.5px solid var(--a-ink); border-radius: 10px; }
+.f-rich table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+.f-rich th, .f-rich td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--a-line); border-right: 1px dashed var(--a-line); vertical-align: top; min-width: 60px; }
+.f-rich th:last-child, .f-rich td:last-child { border-right: 0; }
+.f-rich tr:last-child td { border-bottom: 0; }
+.f-rich th { background: var(--a-sunk); font: 600 11.5px var(--a-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--a-muted); }
+.f-rich td:first-child { font-weight: 650; }
+.f-rich blockquote { margin: 0 0 16px; padding-left: 14px; border-left: 3px solid var(--a-mark); color: var(--a-muted); }
+.f-html.ro .f-rich { background: var(--a-sunk); cursor: default; }
 
 /* ---------- Sections editor ---------- */
 .sx { display: grid; gap: 10px; justify-items: start; }

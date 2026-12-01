@@ -2,7 +2,7 @@
    so adding a field here is enough to make it editable. */
 
 export type Field =
-  | { name: string; label: string; type: "text" | "textarea" | "html" | "url" | "image" | "number" | "boolean" | "code" | "date"; help?: string; placeholder?: string; rows?: number; wide?: boolean }
+  | { name: string; label: string; type: "text" | "textarea" | "html" | "url" | "image" | "number" | "boolean" | "code" | "date"; help?: string; placeholder?: string; rows?: number; wide?: boolean; /** html only: one line of inline text, no paragraphs or headings */ inline?: boolean }
   | { name: string; label: string; type: "select"; options: { value: string; label: string }[]; help?: string; wide?: boolean }
   | { name: string; label: string; type: "link"; help?: string; wide?: boolean }
   | { name: string; label: string; type: "strings"; help?: string; placeholder?: string; wide?: boolean }
@@ -143,7 +143,7 @@ export const SECTION_TYPES: Record<string, SectionType> = {
       { name: "feature_button", label: "Featured button", type: "text" },
       { name: "answer_label", label: "Short answer label", type: "text" },
       { name: "read_label", label: "Row link text", type: "text" },
-      { name: "empty_text", label: "Text when no guides match", type: "html", wide: true },
+      { name: "empty_text", label: "Text when no guides match", type: "html", inline: true, wide: true },
     ],
   },
   markets: {
@@ -427,7 +427,7 @@ export const settingsGeneralFields: Field[] = [
   { name: "apify_base", label: "Apify base URL", type: "url", help: "Scraper slug is appended for 'Run on Apify' links." },
   link("header_cta", "Header button"),
   { name: "footer_tagline", label: "Footer tagline", type: "textarea", wide: true },
-  { name: "footer_left", label: "Footer bottom line (left)", type: "html", rows: 3, wide: true },
+  { name: "footer_left", label: "Footer bottom line (left)", type: "html", inline: true, wide: true },
   { name: "footer_right", label: "Footer bottom line (right)", type: "text", wide: true },
   { name: "footer_note", label: "Footer small print", type: "textarea", wide: true },
   { name: "band", label: "Site-wide call-to-action band", type: "object", wide: true, fields: [
