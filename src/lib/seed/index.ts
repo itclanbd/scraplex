@@ -77,6 +77,7 @@ export const seedSettings: Settings = {
       cta_run: "Run on Apify",
       cta_watch: "Watch it run",
       toc_label: "On this page",
+      related_title: "Related guides",
       box_demo: "See the live demo",
       box_apify: "Open on Apify ↗",
       side_title: "Rather not run it yourself?",
@@ -246,6 +247,7 @@ export const seedGuides: Guide[] = (guidesJson as any[]).map(g => ({
   body: g.body,
   faq: (g.faq as [string, string][]).map(([q, a]) => ({ q, a })),
   cta: g.cta || "",
+  cta_box: { hide: false, title: "", buttons: [] },
   seo_title: GUIDE_SEO[g.slug]?.seo_title || "",
   seo_description: GUIDE_SEO[g.slug]?.seo_description || "",
 }));

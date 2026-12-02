@@ -134,6 +134,8 @@ export interface Guide {
   body: string;
   faq: QA[];
   cta: string;
+  /** Per-guide overrides for the "Try the scraper" box. Empty values fall back to the guide templates. */
+  cta_box: { hide: boolean; title: string; buttons: Link[] };
   seo_title: string;
   seo_description: string;
   created_at?: string;
@@ -185,6 +187,7 @@ export interface GuideTemplate {
   cta_run: string;
   cta_watch: string;
   toc_label: string;
+  related_title: string;
   box_demo: string;
   box_apify: string;
   side_title: string;

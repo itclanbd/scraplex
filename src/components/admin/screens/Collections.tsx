@@ -121,7 +121,6 @@ export function GuideEdit({ id }: { id: string }) {
   const acc = useDocAccess("guides", data?.status);
   if (isLoading || (!draft && !error)) return <Loading />;
   if (error || !draft) return <ErrorBox text={errorMessage(error)} retry={refetch} />;
-  const missing = draft.toc.filter(t => t.id && !new RegExp(`id=["']${t.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`).test(draft.body) && t.id !== "faq");
   return (
     <>
       <Header back={{ href: "/admin/guides", label: "Guides" }} title={draft.title || "(untitled)"}
@@ -132,7 +131,6 @@ export function GuideEdit({ id }: { id: string }) {
         <div className="a-split-main"><ReadOnly value={!acc.canEdit}><Card><SchemaForm fields={guideFields} value={draft} onChange={v => setDraft(v as Guide)} /></Card></ReadOnly></div>
         <div className="a-split-side">
           <Card title="Search preview"><SeoPreview title={draft.seo_title || `${draft.title} | Scraplex`} desc={draft.seo_description || draft.description} path={`/guides/${draft.slug}`} /></Card>
-          {missing.length ? <Card title="Check the contents"><p className="a-warn">These contents entries have no matching heading id in the body: {missing.map(m => <code key={m.id}>{m.id}</code>)}</p></Card> : null}
           {acc.canDelete ? <Card title="Danger zone">
             <button className="a-btn danger" onClick={async () => {
               if (!confirm(`Delete "${draft.title}"?`)) return;

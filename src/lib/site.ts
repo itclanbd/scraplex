@@ -1,5 +1,6 @@
 /* Helpers for rendering the public site. */
-import type { MenuItem, Scraper, Settings, SiteData } from "./types";
+import type { Guide, MenuItem, Scraper, Settings, SiteData } from "./types";
+import { slugify } from "./util";
 
 export const priceLabel = (s: Pick<Scraper, "price">) => "$" + Number(s.price).toFixed(2);
 export const unitLabel = (s: Pick<Scraper, "unit">) => `per 1,000 ${s.unit}`;
@@ -17,6 +18,44 @@ export function rewriteGuideLinks(body: string, slugs: string[]) {
   let out = body.replace(/href="#custom"/g, 'href="/custom"');
   for (const slug of slugs) out = out.split(`href="#${slug}"`).join(`href="/scrapers/${slug}"`);
   return out;
+}
+
+const decode = (s: string) =>
+  s.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/\s+/g, " ").trim();
+
+/**
+ * Build the "On this page" list from the body's <h2> headings. Headings without an id get one
+ * made from their text, so editors never have to keep a contents list in sync by hand.
+ */
+export function guideToc(body: string, reserved: string[] = []) {
+  const toc: { id: string; label: string }[] = [];
+  const used = new Set(reserved);
+  for (const m of body.matchAll(/\bid=["']([^"']+)["']/g)) used.add(m[1]);
+  const html = body.replace(/<h2\b([^>]*)>([\s\S]*?)<\/h2>/gi, (whole, attrs: string, inner: string) => {
+    const label = decode(inner);
+    if (!label) return whole;
+    const own = attrs.match(/\bid=["']([^"']+)["']/);
+    let id = own?.[1] || "";
+    if (!id) {
+      const base = slugify(label) || "section";
+      id = base;
+      for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+      used.add(id);
+    }
+    toc.push({ id, label });
+    return own ? whole : `<h2${attrs} id="${id}">${inner}</h2>`;
+  });
+  return { html, toc };
+}
+
+/** Other published guides on the same scraper or the same guide group, same scraper first. */
+export function relatedGuides(g: Guide, guides: Guide[], scrapers: Scraper[]) {
+  const group = (slug: string) => scrapers.find(s => s.slug === slug)?.guide_group || "";
+  const mine = group(g.scraper_slug);
+  return guides
+    .filter(x => x.slug !== g.slug && (x.scraper_slug === g.scraper_slug || (!!mine && group(x.scraper_slug) === mine)))
+    .sort((a, b) => Number(a.scraper_slug !== g.scraper_slug) - Number(b.scraper_slug !== g.scraper_slug) || b.date.localeCompare(a.date));
 }
 
 /** Accept either the bare token or the whole <meta ... content="..."> tag Search Console gives you. */

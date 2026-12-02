@@ -17,7 +17,7 @@ Without Supabase settings the site renders its built-in starting content (`src/l
 ## Connect Supabase
 
 1. **Create a project** at supabase.com.
-2. **Create the tables**: open *SQL Editor* and run the files in `supabase/migrations/` in order: `0001_init.sql`, `0002_mail.sql`, `0003_roles.sql`. They create the tables, the `media` storage bucket, the email settings, and the roles with the row-level security that enforces them. Each is safe to run again.
+2. **Create the tables**: open *SQL Editor* and run the files in `supabase/migrations/` in order: `0001_init.sql`, `0002_mail.sql`, `0003_roles.sql`, `0004_guide_cta_box.sql`. They create the tables, the `media` storage bucket, the email settings, and the roles with the row-level security that enforces them. Each is safe to run again.
 3. **Auth settings** (*Authentication*):
    - *Sign In / Providers → Email*: turn **off** "Allow new users to sign up". CMS users are created by an admin, not by sign-up. Anyone who does sign up gets the role `none` and cannot open the CMS.
    - *URL Configuration*: set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback` (and `http://localhost:3000/auth/callback`) to the redirect URLs. Password-reset and email-change links go through it.

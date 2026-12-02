@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import NextLink from "next/link";
 import { Lex } from "@/components/site/Lex";
-import { Btn, SmartLink } from "@/components/site/Btn";
+import { Btn, BtnRow, SmartLink } from "@/components/site/Btn";
 import { RawHtml } from "@/components/site/Html";
 import { Dock } from "@/components/site/Dock";
 import { GuideCard, Gsym } from "@/components/site/Cards";
@@ -10,8 +10,9 @@ import { TocSpy } from "@/components/sections/Filters";
 import { CtaBand, FaqList } from "@/components/sections";
 import { getSiteData } from "@/lib/data";
 import { JsonLd, pageMetadata } from "@/lib/seo";
-import { apifyUrl, priceLabel, rewriteGuideLinks, unitLabel } from "@/lib/site";
+import { apifyUrl, guideToc, priceLabel, relatedGuides, rewriteGuideLinks, unitLabel } from "@/lib/site";
 import { fill, fmtDate } from "@/lib/util";
+import type { Link } from "@/lib/types";
 
 type Props = { params: Promise<{ slug: string }> };
 export const dynamicParams = true;
@@ -45,9 +46,23 @@ export default async function GuidePage({ params }: Props) {
   const T = settings.templates.guide;
   const s = scrapers.find(x => x.slug === g.scraper_slug);
   const name = s?.name || "";
-  const more = guides.filter(x => x.slug !== g.slug).sort((a, b) => Number(a.scraper_slug !== g.scraper_slug) - Number(b.scraper_slug !== g.scraper_slug)).slice(0, 3);
-  const cta = g.cta || (s ? fill(T.cta_default, { price: priceLabel(s), unit: unitLabel(s) }) : "");
-  const body = rewriteGuideLinks(g.body, scrapers.map(x => x.slug)).trim();
+  const related = relatedGuides(g, guides, scrapers);
+  const more = guides.filter(x => x.slug !== g.slug && !related.includes(x)).slice(0, 3);
+  const vars: Record<string, string> = s ? { name: s.name, price: priceLabel(s), unit: unitLabel(s) } : { name: "" };
+  const box = g.cta_box || { hide: false, title: "", buttons: [] };
+  const cta = fill(g.cta || (s ? T.cta_default : ""), vars);
+  const ctaTitle = fill(box.title || (s ? T.cta_title : ""), vars);
+  const ctaButtons: Link[] = box.buttons?.length ? box.buttons : s ? [
+    { label: T.cta_run, href: apifyUrl(s, settings), style: "ink", newTab: true },
+    { label: T.cta_watch, href: `/scrapers/${s.slug}`, style: "plain" },
+  ] : [];
+  const { html: body, toc: headings } = guideToc(rewriteGuideLinks(g.body, scrapers.map(x => x.slug)).trim(), ["related-guides", "faq"]);
+  const relatedTitle = T.related_title || "Related guides";
+  const toc = [
+    ...headings,
+    ...(related.length ? [{ id: "related-guides", label: relatedTitle }] : []),
+    ...(g.faq.length ? [{ id: "faq", label: "FAQ" }] : []),
+  ];
 
   const jsonld = [
     { "@context": "https://schema.org", "@type": "Article", headline: g.title, description: g.description, datePublished: g.date, dateModified: (g.updated_at || g.date).slice(0, 10),
@@ -81,14 +96,17 @@ export default async function GuidePage({ params }: Props) {
             ) : null}
             <div className="prose">
               <RawHtml as="div" className="prose-body" html={body} />
-              {s ? (
+              {related.length ? (
+                <>
+                  <h2 id="related-guides">{relatedTitle}</h2>
+                  <ul>{related.map(x => <li key={x.slug}><NextLink href={`/guides/${x.slug}`}>{x.title}</NextLink></li>)}</ul>
+                </>
+              ) : null}
+              {!box.hide && (ctaTitle || cta || ctaButtons.length) ? (
                 <div className="cta-inline">
-                  <h3>{fill(T.cta_title, { name: s.name })}</h3>
-                  <p>{cta}</p>
-                  <div className="btn-row">
-                    <SmartLink className="btn btn-ink" href={apifyUrl(s, settings)} newTab>{T.cta_run}</SmartLink>
-                    <NextLink className="btn" href={`/scrapers/${s.slug}`}>{T.cta_watch}</NextLink>
-                  </div>
+                  {ctaTitle ? <h3>{ctaTitle}</h3> : null}
+                  {cta ? <p>{cta}</p> : null}
+                  <BtnRow links={ctaButtons} />
                 </div>
               ) : null}
               {g.faq.length ? <h2 id="faq">FAQ</h2> : null}
@@ -96,7 +114,7 @@ export default async function GuidePage({ params }: Props) {
             {g.faq.length ? <FaqList items={g.faq} name="guide-faq" /> : null}
           </article>
           <aside className="aside">
-            {g.toc.length ? <div className="box box-toc"><span className="c-label">{T.toc_label}</span><ol className="toc" data-toc>{g.toc.map(t => <li key={t.id}><a href={`#${t.id}`}>{t.label}</a></li>)}</ol></div> : null}
+            {toc.length ? <div className="box box-toc"><span className="c-label">{T.toc_label}</span><ol className="toc" data-toc>{toc.map(t => <li key={t.id}><a href={`#${t.id}`}>{t.label}</a></li>)}</ol></div> : null}
             {s ? (
               <div className="box">
                 <div className="box-head"><Gsym s={s} /><div><b>{s.name}</b></div></div>

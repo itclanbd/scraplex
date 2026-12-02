@@ -386,11 +386,13 @@ export const guideFields: Field[] = [
   { name: "description", label: "Summary", type: "textarea", wide: true },
   { name: "answer", label: "Short answer", type: "textarea", wide: true },
   { name: "cover_image", label: "Social image", type: "image", help: "Used when the guide is shared. Optional." },
-  { name: "toc", label: "Table of contents", type: "list", itemLabel: "label", help: "Id must match a heading id in the body, e.g. <h2 id=\"steps\">.", fields: [
-    { name: "id", label: "Heading id", type: "text" }, { name: "label", label: "Label", type: "text" },
+  { name: "body", label: "Body", type: "html", rows: 28, wide: true, help: "Each <h2> heading is listed under 'On this page' automatically. Related guides (same scraper or guide group) are added at the end, so don't list them here. Links like #daraz-product-scraper point to that scraper's page; #custom points to /custom." },
+  { name: "cta", label: "Try box: text", type: "textarea", help: "Defaults to the price line from Settings. {price}, {unit} and {name} are filled in.", wide: true },
+  { name: "cta_box", label: "Try box", type: "object", wide: true, help: "The yellow box after the article. Leave fields empty to use the defaults from Settings → Templates → Guide.", fields: [
+    { name: "hide", label: "Hide this box", type: "boolean" },
+    { name: "title", label: "Heading", type: "text", help: "Defaults to 'Try the {name}'. {name} = scraper name.", wide: true },
+    { ...buttons, help: "Leave empty for the default 'Run on Apify' and 'Watch it run' buttons." },
   ] },
-  { name: "body", label: "Body", type: "html", rows: 28, wide: true, help: "Links like #daraz-product-scraper point to that scraper's page; #custom points to /custom." },
-  { name: "cta", label: "'Try the scraper' line", type: "textarea", help: "Defaults to the price line.", wide: true },
   { name: "faq", label: "FAQ", type: "list", itemLabel: "q", fields: [
     { name: "q", label: "Question", type: "text", wide: true }, { name: "a", label: "Answer", type: "textarea", wide: true },
   ] },
@@ -490,6 +492,7 @@ export const guideTemplateFields: Field[] = [
   { name: "cta_run", label: "Try box: Apify button", type: "text" },
   { name: "cta_watch", label: "Try box: demo button", type: "text" },
   { name: "toc_label", label: "Contents label", type: "text" },
+  { name: "related_title", label: "Related guides heading", type: "text", help: "Shown above the automatic list of guides for the same scraper or guide group." },
   { name: "box_demo", label: "Sidebar: demo button", type: "text" },
   { name: "box_apify", label: "Sidebar: Apify button", type: "text" },
   { name: "side_title", label: "Sidebar box heading", type: "text" },
