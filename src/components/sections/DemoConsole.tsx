@@ -47,6 +47,31 @@ export function DemoConsole({ scrapers, initialSlug, picker, autoAdvance = false
   const [cur, setCur] = useState(first);
   const conRef = useRef<HTMLDivElement>(null);
   const api = useRef<{ select: (i: number, byUser: boolean) => void } | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // The picker shows four scrapers and scrolls to the rest: down on wide screens, sideways on narrow ones.
+  // data-more keeps the edge faded while there is something further along.
+  useEffect(() => {
+    const list = listRef.current; if (!list) return;
+    const update = () => {
+      const left = list.scrollWidth - list.clientWidth - list.scrollLeft, down = list.scrollHeight - list.clientHeight - list.scrollTop;
+      list.toggleAttribute("data-more", Math.max(left, down) > 12);
+    };
+    update();
+    list.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => { list.removeEventListener("scroll", update); window.removeEventListener("resize", update); };
+  }, []);
+
+  // Keep the running scraper in view. Scrolls the list only, never the page.
+  useEffect(() => {
+    const list = listRef.current, el = list?.children[cur];
+    if (!list || !el) return;
+    const a = el.getBoundingClientRect(), b = list.getBoundingClientRect();
+    const past = (start: number, end: number, from: number, to: number) => (start < from ? start - from : end > to ? end - to : 0);
+    const top = past(a.top, a.bottom, b.top, b.bottom - 36), left = past(a.left, a.right, b.left, b.right - 36);
+    if (top || left) list.scrollBy({ top, left, behavior: reduceMotion() ? "auto" : "smooth" });
+  }, [cur]);
 
   useEffect(() => {
     const con = conRef.current; if (!con || !S.length) return;
@@ -221,12 +246,14 @@ export function DemoConsole({ scrapers, initialSlug, picker, autoAdvance = false
   return (
     <div className="studio">
       <div className="picker" role="group" aria-label="Choose a scraper to demo">
-        {S.map((s, i) => (
-          <button key={s.slug} className="pick" type="button" aria-pressed={i === cur} onClick={() => api.current?.select(i, true)}>
-            <span className={`sym icon cat-${s.cat}`}><Img src={s.icon_url} alt="" width={46} height={46} /></span>
-            <span><b>{s.short_name}</b><small>{priceLabel(s)} / 1,000 {s.unit}</small></span>
-          </button>
-        ))}
+        <div className="picker-list" ref={listRef}>
+          {S.map((s, i) => (
+            <button key={s.slug} className="pick" type="button" aria-pressed={i === cur} onClick={() => api.current?.select(i, true)}>
+              <span className={`sym icon cat-${s.cat}`}><Img src={s.icon_url} alt="" width={46} height={46} /></span>
+              <span><b>{s.short_name}</b><small>{priceLabel(s)} / 1,000 {s.unit}</small></span>
+            </button>
+          ))}
+        </div>
         <p className="picker-note">{picker.note}<br /><a className="picker-link" href={`/scrapers/${sc.slug}`}>Open the {sc.short_name} page →</a></p>
       </div>
       {consoleEl}

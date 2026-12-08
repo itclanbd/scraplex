@@ -170,7 +170,10 @@ table.grid tr.new td { animation: flash .9s ease-out; }
 
 /* Demo studio */
 .studio { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; align-items: start; }
-.picker { display: grid; gap: 12px; }
+.picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+/* Four scrapers and a peek of the fifth; the padding leaves room for the hover shift and the selected shadow. */
+.picker-list { display: grid; gap: 12px; grid-auto-rows: minmax(82px, auto); align-content: start; max-height: 388px; overflow-y: auto; padding: 0 8px 6px 0; scrollbar-width: thin; }
+.picker-list[data-more] { mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent); }
 .pick { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; padding: 10px 12px 10px 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; transition: border-color .15s, transform .15s, box-shadow .15s; }
 .pick:hover { border-color: var(--ink); transform: translateX(3px); }
 .pick[aria-pressed="true"] { border-color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
@@ -393,8 +396,9 @@ input[type="range"] { width: 100%; accent-color: var(--ink); height: 28px; }
   .nav { display: none; }
   .hero-grid, .markets, .faq, .ask { grid-template-columns: 1fr; }
   .studio { grid-template-columns: 1fr; }
-  .picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .picker-note { grid-column: 1 / -1; }
+  .picker-list { grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: calc(50% - 22px); max-height: none; overflow: auto hidden; scroll-snap-type: x proximity; }
+  .pick { scroll-snap-align: start; }
+  .picker-list[data-more] { mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .step:nth-child(odd) { padding-left: 0; border-left: 0; }
   .step { border-bottom: 1px solid var(--line); padding-bottom: 16px; }
@@ -432,7 +436,7 @@ input[type="range"] { width: 100%; accent-color: var(--ink); height: 28px; }
 }
 @media (max-width: 460px) {
   .head-cta { display: none; }
-  .picker { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .picker-list { gap: 8px; }
   .pick { grid-template-columns: 1fr; justify-items: start; padding: 10px; }
   .pick .sym { width: 46px; height: 46px; font-size: 19px; }
   .p-grid { gap: 6px; padding: 8px; }
@@ -761,6 +765,16 @@ main > .section:nth-of-type(even) .chip { background: var(--surface); }
 .paths2 .box { display: flex; flex-direction: column; }
 .paths2 .box > .btn { margin-top: auto; }
 .gcard { align-content: start; }
+
+/* Home catalog: three cards to a row. They are narrower, so the price drops under the name and the uses stack. */
+@media (min-width: 1021px) {
+  .cards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cards-3 .card { padding: 20px; }
+  .cards-3 .card-head { grid-template-columns: 60px minmax(0, 1fr); }
+  .cards-3 .card-head .sym { width: 60px; height: 60px; }
+  .cards-3 .price-tag { grid-column: 1 / -1; text-align: left; display: flex; gap: 8px; align-items: baseline; }
+  .cards-3 .uses { grid-template-columns: 1fr; }
+}
 
 /* Home demo: link to the full scraper page as a pill */
 .picker-note { display: grid; gap: 10px; justify-items: start; }

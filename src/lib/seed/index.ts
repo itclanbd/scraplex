@@ -19,7 +19,7 @@ export const seedSettings: Settings = {
   footer_tagline: "Ready-made scrapers you can run today, and custom data feeds built and maintained for you.",
   footer_left: 'Scraplex, a product of <a href="https://itclanbd.com" target="_blank" rel="noopener">ITclan BD</a>',
   footer_right: "Building data tools since 2016.",
-  footer_note: "Daraz, YouTube and Google Maps are trademarks of their owners. Scraplex is an independent tool and is not affiliated with them.",
+  footer_note: "Daraz, YouTube, Google Maps, Facebook and LinkedIn are trademarks of their owners. Scraplex is an independent tool and is not affiliated with them.",
   header_cta: { label: "Get a custom feed", href: "/custom", style: "mark" },
   google_site_verification: "PK_tRd7WuOCUDdievt8qqOQf_zm58DncDW0Tk0uQbTg",
   ga_measurement_id: "",
@@ -185,6 +185,32 @@ const DEMO: Record<string, Partial<Scraper>> = {
       result: "20 dentists with phones and websites, plus 400 reviews nested inside.",
     },
   },
+  "facebook-ads-library-scraper": {
+    unit: "ads", calc_label: "Facebook Ads", compare_label: "Facebook Ads", guide_group: "",
+    calc_tip: "Pulling 1,000 competitor ads costs about $1.",
+    card_fields: ["page_name", "ad_text", "headline", "cta", "start_date", "platforms", "landing_page_url"],
+    card_uses: [{ title: "Competitor research", text: "See what a brand is advertising right now." }, { title: "Creative swipe file", text: "Collect copy, headlines and media." }],
+    demo: {
+      input: [{ key: "queries", value: "[\"running shoes\"]" }, { key: "country", value: "\"US\"" }, { key: "activeStatus", value: "\"active\"" }, { key: "maxAdsPerQuery", value: "100" }],
+      log: [{ line: "Opening the Ads Library", count: 0 }, { line: "Searching \"running shoes\" in US", count: 0 }, { line: "First page · 30 ads", count: 30 }, { line: "Scrolling · 60 ads", count: 60 }, { line: "Scrolling · 100 ads", count: 100 }, { line: "Saved 100 ads", count: 100 }],
+      cols: ["page_name", "headline", "cta", "start_date", "platforms", "status"], sel: 1, wrap: 1,
+      rows: [["Stride Lab", "The daily trainer, now 20% lighter", "Shop now", "2026-11-02", "facebook, instagram", "active"], ["Northpeak Running", "Trail shoes built for wet ground", "Shop now", "2026-10-19", "instagram", "active"], ["Pace & Co", "Free returns on every first pair", "Learn more", "2026-10-27", "facebook", "active"], ["Kite Athletics", "Winter sale ends Sunday", "Shop now", "2026-11-15", "facebook, instagram, messenger", "active"], ["Loop Footwear", "Find your fit in two minutes", "Sign up", "2026-09-30", "instagram, threads", "active"]],
+      result: "100 active ads with their copy, buttons, start dates and platforms.",
+    },
+  },
+  "linkedin-ad-scraper": {
+    unit: "ads", calc_label: "LinkedIn Ads", compare_label: "LinkedIn Ads", guide_group: "",
+    calc_tip: "Pulling 1,000 competitor ads costs about $1.",
+    card_fields: ["advertiserName", "headline", "ctaLabel", "destinationUrl", "paidBy", "impressions", "targeting"],
+    card_uses: [{ title: "Competitor monitoring", text: "Catch new B2B campaigns early." }, { title: "Sales prospecting", text: "Find companies that are advertising now." }],
+    demo: {
+      input: [{ key: "advertisers", value: "[\"Northwind Analytics\"]" }, { key: "countries", value: "[\"DE\"]" }, { key: "scrapeAdDetails", value: "true" }, { key: "maxResultsPerSearch", value: "50" }],
+      log: [{ line: "Opening the Ad Library", count: 0 }, { line: "Searching advertiser \"Northwind Analytics\"", count: 0 }, { line: "Page 1 · 24 ads", count: 24 }, { line: "Page 2 · 24 ads", count: 48 }, { line: "Reading ad details", count: 50 }, { line: "Saved 50 ads", count: 50 }],
+      cols: ["advertiserName", "headline", "format", "ctaLabel", "impressions", "runStartDate"], sel: 1, wrap: 1,
+      rows: [["Northwind Analytics", "Close your books 40% faster", "single_image", "Request demo", "100k-150k", "2026-10-06"], ["Northwind Analytics", "The finance team's guide to automation", "document", "Download", "10k-50k", "2026-10-14"], ["Northwind Analytics", "See reconciliation run itself", "video", "Learn more", "50k-100k", "2026-11-03"], ["Northwind Analytics", "Five reports your CFO wants weekly", "carousel", "Learn more", "5k-10k", "2026-11-10"]],
+      result: "50 ads with copy, buttons, impressions and run dates (shown for EU ads).",
+    },
+  },
 };
 
 export const seedScrapers: Scraper[] = scrapersJson.scrapers.map((s, i) => {
@@ -270,14 +296,14 @@ export const seedPages: Page[] = [
   page({
     path: "/", title: "Home", sort: 1,
     seo_title: "Scraplex | Web scrapers and custom data feeds",
-    seo_description: "Ready-made scrapers for Daraz, YouTube and Google Maps, plus custom data feeds built and maintained by ITclan BD. Watch each one run live.",
+    seo_description: "Ready-made scrapers for Daraz, YouTube, Google Maps and ad libraries, plus custom data feeds by ITclan BD. Watch each one run live.",
     sections: [
       sec("home-hero", "home_hero", {
         say: "Hi, I'm Lex. Watch me read this page for you.",
         title: "Point me at a website. I'll hand you a *spreadsheet*.",
-        lede: "Scraplex runs ready-made scrapers for Daraz, YouTube and Google Maps, and builds custom data feeds for any other site. You get clean rows in CSV, Excel, JSON or Google Sheets.",
+        lede: "Scraplex runs ready-made scrapers for Daraz, YouTube, Google Maps and the Facebook and LinkedIn ad libraries, and builds custom data feeds for any other site. You get clean rows in CSV, Excel, JSON or Google Sheets.",
         buttons: [{ label: "Watch a scraper run", href: "#demo", style: "mark" }, { label: "Browse scrapers", href: "#scrapers", style: "plain" }],
-        stats: ["*4* ready scrapers", "*5* Daraz markets", "from *$0.50* per 1,000 rows", "building since *2016*"],
+        stats: ["*{count}* ready scrapers", "*5* Daraz markets", "from *$0.50* per 1,000 rows", "building since *2016*"],
         scene_url: "daraz.com.bd/catalog/?q=",
         scene_keyword: "earbuds",
         scene_file: "dataset · daraz-earbuds.csv",
@@ -306,14 +332,14 @@ export const seedPages: Page[] = [
       }, { anchor: "demo", tip: { text: "Pick any scraper on the left. I'll run it start to finish." } }),
       sec("home-catalog", "scraper_catalog", {
         eyebrow: "The catalog",
-        title: "Four scrapers, ready to run today",
+        title: "{count} scrapers, ready to run today",
         lede: "Each one runs on Apify. Make a free account, fill in the input and press Start. You pay per result, and Apify bills you directly.",
         see_label: "See it run",
         apify_label: "Open on Apify ↗",
         request_title: "Need a site that isn't here?",
         request_text: "Tell us the site and the fields. We'll quote a custom scraper.",
         request_button: { label: "Request a scraper", href: "/custom#quote", style: "mark" },
-      }, { anchor: "scrapers", tip: { text: "Four scrapers, ready on Apify today. Tap \"Watch it run\" on any card." } }),
+      }, { anchor: "scrapers", tip: { text: "Every one is ready on Apify today. Tap \"See it run\" on any card." } }),
       sec("home-markets", "markets", {
         eyebrow: "Daraz, all five storefronts",
         title: "Change one field. Get another country.",
@@ -379,7 +405,7 @@ export const seedPages: Page[] = [
   page({
     path: "/scrapers", title: "Scrapers", sort: 2,
     seo_title: "Scrapers | Scraplex",
-    seo_description: "Ready-made scrapers for Daraz, YouTube and Google Maps. Each runs on Apify and charges per result.",
+    seo_description: "Ready-made scrapers for Daraz, YouTube, Google Maps and ad libraries. Each runs on Apify and charges per result.",
     tip: { text: "Missing a site? We build custom scrapers too.", label: "Request a scraper", href: "/custom#quote" },
     sections: [
       sec("scr-browser", "scraper_browser", {
@@ -514,7 +540,7 @@ export const seedPages: Page[] = [
           { label: "Company", value: "ITclan BD", mono: false },
           { label: "Working since", value: "2016", mono: false },
           { label: "Apify handle", value: "itclan-bd", mono: true },
-          { label: "Public scrapers", value: "4", mono: false },
+          { label: "Public scrapers", value: "{count}", mono: false },
           { label: "Runs on Apify", value: "3,300+", mono: false },
           { label: "Countries served", value: "72+", mono: false },
         ],

@@ -98,7 +98,7 @@ export const SECTION_TYPES: Record<string, SectionType> = {
   },
   scraper_catalog: {
     label: "Scraper cards",
-    description: "A card for every published scraper, with a request box underneath.",
+    description: "A card for every published scraper, three to a row, with a request box underneath. {count} in the text becomes the number of scrapers.",
     fields: [
       ...head,
       { name: "see_label", label: "Card button", type: "text" },

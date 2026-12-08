@@ -93,7 +93,7 @@ const RENDER: Record<string, (p: P) => React.ReactNode> = {
   scraper_catalog: ({ d, site, secProps }) => (
     <Plain secProps={secProps}>
       <SectionHead eyebrow={d.eyebrow} title={d.title} lede={d.lede} />
-      <div className="cards">{site.scrapers.map(s => <ScraperHomeCard key={s.slug} s={s} settings={site.settings} see={d.see_label} apify={d.apify_label} />)}</div>
+      <div className="cards cards-3">{site.scrapers.map(s => <ScraperHomeCard key={s.slug} s={s} settings={site.settings} see={d.see_label} apify={d.apify_label} />)}</div>
       <RequestBox title={d.request_title} text={d.request_text} button={d.request_button} />
     </Plain>
   ),
@@ -352,6 +352,9 @@ function RequestBox({ title, text, button, titleAttr }: { title: string; text: s
   );
 }
 
+/** "{count}" in any section text becomes the number of published scrapers, so headings never go stale. */
+const withCount = (data: Record<string, any>, n: number) => JSON.parse(JSON.stringify(data).replaceAll("{count}", String(n)));
+
 export const KNOWN_SECTIONS = Object.keys(RENDER);
 
 export function Sections({ sections, site }: { sections: Section[]; site: SiteData }) {
@@ -361,7 +364,7 @@ export function Sections({ sections, site }: { sections: Section[]; site: SiteDa
       {shown.map(s => {
         const Comp = RENDER[s.type];
         const secProps: Record<string, string> = s.anchor ? { id: s.anchor, "data-sec": s.anchor } : {};
-        return <Comp key={s.id} s={s} d={s.data || {}} site={site} secProps={secProps} />;
+        return <Comp key={s.id} s={s} d={withCount(s.data || {}, site.scrapers.length)} site={site} secProps={secProps} />;
       })}
     </>
   );

@@ -451,6 +451,246 @@
         "youtube-comments-scraper",
         "daraz-product-scraper"
       ]
+    },
+    {
+      "slug": "facebook-ads-library-scraper",
+      "sym": "Fa",
+      "no": "05",
+      "cat": "social",
+      "catName": "Social and video",
+      "name": "Facebook Ads Library Scraper",
+      "short": "Ad copy, creatives, run dates and platforms from the Meta Ad Library.",
+      "price": "$1.00",
+      "unit": "per 1,000 ads",
+      "facts": [
+        [
+          "Price",
+          "$1.00 / 1,000 ads"
+        ],
+        [
+          "Per keyword",
+          "Up to 500 ads"
+        ],
+        [
+          "Modes",
+          "Keyword or Library ID"
+        ],
+        [
+          "Account",
+          "Not needed"
+        ]
+      ],
+      "intro": "Search the Facebook Ads Library by keyword, or look up ads by Library ID, and get the advertiser, ad text, headline, call to action, landing page, run dates, platforms and media links. No Facebook account needed.",
+      "fields": [
+        [
+          "Advertiser",
+          "page_name, page_id"
+        ],
+        [
+          "Ad copy",
+          "ad_text, headline, description, cta"
+        ],
+        [
+          "Run",
+          "start_date, end_date, status, platforms"
+        ],
+        [
+          "Media",
+          "media_type, image_urls, video_urls"
+        ],
+        [
+          "Reach",
+          "impressions, country"
+        ],
+        [
+          "Links and metadata",
+          "ad_library_id, ad_library_url, landing_page_url, searchQuery, scrapedAt"
+        ]
+      ],
+      "inputs": [
+        [
+          "queries",
+          "Search keywords, one search per keyword."
+        ],
+        [
+          "maxAdsPerQuery",
+          "1 to 500. Default 20."
+        ],
+        [
+          "country",
+          "A two-letter code or ALL (default)."
+        ],
+        [
+          "activeStatus",
+          "active (default), inactive or all."
+        ],
+        [
+          "platforms, mediaType, languages",
+          "Narrow by where the ad ran, its creative and its language."
+        ],
+        [
+          "startDateFrom, startDateTo",
+          "Ads shown in this date range."
+        ],
+        [
+          "mode, adIds",
+          "Full details for specific ads by Library ID or URL."
+        ]
+      ],
+      "uses": [
+        [
+          "Competitor research",
+          "See which ads a brand is running, where and since when."
+        ],
+        [
+          "Creative research",
+          "Collect ad copy, headlines and calls to action for a category."
+        ],
+        [
+          "Ongoing monitoring",
+          "Schedule a run to catch new ads for your keywords."
+        ],
+        [
+          "Transparency research",
+          "Payer, audience and reach data Meta publishes for EU and UK ads."
+        ]
+      ],
+      "run": "{\n    \"queries\": [\"running shoes\"],\n    \"country\": \"US\",\n    \"maxAdsPerQuery\": 100,\n}",
+      "faq": [
+        [
+          "Do I need a Facebook account?",
+          "No. The scraper reads the public Ads Library without logging in."
+        ],
+        [
+          "Why are impressions empty for most ads?",
+          "Meta publishes impression ranges mainly for ads about social issues, elections or politics."
+        ]
+      ],
+      "related": [
+        "linkedin-ad-scraper",
+        "youtube-comments-scraper",
+        "google-maps-scraper"
+      ]
+    },
+    {
+      "slug": "linkedin-ad-scraper",
+      "sym": "La",
+      "no": "06",
+      "cat": "social",
+      "catName": "Social and video",
+      "name": "LinkedIn Ads Scraper",
+      "short": "B2B ads with copy, creatives, payer and targeting from the LinkedIn Ad Library.",
+      "price": "$1.00",
+      "unit": "per 1,000 ads",
+      "facts": [
+        [
+          "Price",
+          "$1.00 / 1,000 ads"
+        ],
+        [
+          "Per search",
+          "Up to 5,000 ads"
+        ],
+        [
+          "Search by",
+          "Advertiser, keyword or payer"
+        ],
+        [
+          "Account",
+          "Not needed"
+        ]
+      ],
+      "intro": "Search the LinkedIn Ad Library by advertiser, keyword or \"Paid for by\" name, or paste Ad Library URLs, and get one row per ad with its copy, creatives, call to action and landing page. Ads shown in the EU also include run dates, impressions and targeting.",
+      "fields": [
+        [
+          "Advertiser",
+          "advertiserName, advertiserUrl, advertiserCompanyId, paidBy"
+        ],
+        [
+          "Ad copy",
+          "headline, bodyText, ctaLabel, destinationUrl"
+        ],
+        [
+          "Format and media",
+          "format, imageUrl, media, variantsCount"
+        ],
+        [
+          "Run dates (EU)",
+          "runStartDate, runEndDate"
+        ],
+        [
+          "Reach (EU)",
+          "impressions, impressionsByCountry, targeting"
+        ],
+        [
+          "Metadata",
+          "adId, adLibraryUrl, search, scrapedAt"
+        ]
+      ],
+      "inputs": [
+        [
+          "advertisers",
+          "Company names as shown on LinkedIn."
+        ],
+        [
+          "keywords",
+          "Words to find in the ad text."
+        ],
+        [
+          "payers",
+          "Names from the ad's Paid for by field."
+        ],
+        [
+          "startUrls",
+          "Ad Library search or ad URLs."
+        ],
+        [
+          "countries, dateOption",
+          "Up to 5 countries and a date range."
+        ],
+        [
+          "formats",
+          "Keep only video, carousel, document and so on."
+        ],
+        [
+          "maxResultsPerSearch",
+          "Default 100."
+        ]
+      ],
+      "uses": [
+        [
+          "Competitor monitoring",
+          "See every ad a competitor runs on LinkedIn."
+        ],
+        [
+          "Messaging research",
+          "Compare headlines, offers and calls to action across a category."
+        ],
+        [
+          "Sales prospecting",
+          "Find companies that are actively advertising in your niche."
+        ],
+        [
+          "Landing page analysis",
+          "Review the offers and funnels behind competitors' ads."
+        ]
+      ],
+      "run": "{\n    \"advertisers\": [\"HubSpot\"],\n    \"maxResultsPerSearch\": 50,\n}",
+      "faq": [
+        [
+          "Do I need a LinkedIn account?",
+          "No. The scraper reads only the public Ad Library."
+        ],
+        [
+          "Why are impressions or targeting missing?",
+          "LinkedIn publishes them only for ads shown in the EU. Ad spend is not published at all."
+        ]
+      ],
+      "related": [
+        "facebook-ads-library-scraper",
+        "google-maps-scraper",
+        "youtube-comments-scraper"
+      ]
     }
   ],
   "general_faq": [
