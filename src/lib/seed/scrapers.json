@@ -568,8 +568,8 @@
       ],
       "related": [
         "linkedin-ad-scraper",
-        "youtube-comments-scraper",
-        "google-maps-scraper"
+        "tiktok-ads-library-scraper",
+        "youtube-comments-scraper"
       ]
     },
     {
@@ -688,7 +688,127 @@
       ],
       "related": [
         "facebook-ads-library-scraper",
-        "google-maps-scraper",
+        "tiktok-ads-library-scraper",
+        "google-maps-scraper"
+      ]
+    },
+    {
+      "slug": "tiktok-ads-library-scraper",
+      "sym": "Ta",
+      "no": "07",
+      "cat": "social",
+      "catName": "Social and video",
+      "name": "TikTok Ads Library Scraper",
+      "short": "Ad text, audience size, dates and video links from the TikTok Ads Library.",
+      "price": "$0.39",
+      "unit": "per 1,000 ads",
+      "facts": [
+        [
+          "Price",
+          "$0.39 / 1,000 ads"
+        ],
+        [
+          "Target countries",
+          "34 in Europe"
+        ],
+        [
+          "Modes",
+          "Search or one ad"
+        ],
+        [
+          "Account",
+          "Not needed"
+        ]
+      ],
+      "intro": "Search the TikTok Ads Library by advertiser name or keyword, pick a date range, and get each ad's advertiser, text, first and last shown dates, audience size and video and image links. The library covers ads shown in Europe. No TikTok account needed.",
+      "fields": [
+        [
+          "Ad",
+          "AD ID, Ad Title, Ad Detail URL"
+        ],
+        [
+          "Advertiser",
+          "Advertiser Name, Ad Sponsor"
+        ],
+        [
+          "Dates",
+          "Ad Dates"
+        ],
+        [
+          "Audience",
+          "Ad Audience, Ad Reach"
+        ],
+        [
+          "Media",
+          "Video 1, Image 1, AD Preview, Ad Media"
+        ],
+        [
+          "Targeting (details mode)",
+          "Ad Targeting, Ad Target Audience Size"
+        ]
+      ],
+      "inputs": [
+        [
+          "target",
+          "Advertiser name or keyword."
+        ],
+        [
+          "region",
+          "An ad target country, or all (default)."
+        ],
+        [
+          "start_date, end_date",
+          "Publication date range. Default is this year."
+        ],
+        [
+          "status",
+          "active (default), inactive or all."
+        ],
+        [
+          "ad_type, age, gender, reach",
+          "Narrow by format and audience."
+        ],
+        [
+          "limit",
+          "Maximum ads. Default 70."
+        ],
+        [
+          "mode, ad_id",
+          "Full details of one ad."
+        ]
+      ],
+      "uses": [
+        [
+          "Competitor research",
+          "See what a brand is advertising, since when and in which format."
+        ],
+        [
+          "Creative inspiration",
+          "Collect video and image ads from your industry."
+        ],
+        [
+          "Ad monitoring",
+          "Schedule runs to catch new ads for a brand or keyword."
+        ],
+        [
+          "Trend analysis",
+          "Compare formats and activity across countries and dates."
+        ]
+      ],
+      "run": "{\n    \"target\": \"nike\",\n    \"region\": \"DE\",\n    \"limit\": 70,\n}",
+      "faq": [
+        [
+          "Which countries are covered?",
+          "TikTok's library lists ads shown in Europe. You can search all of them or one of 34 target countries."
+        ],
+        [
+          "Do the video links stay valid?",
+          "No. TikTok signs them and they expire, so download the files soon after the run."
+        ]
+      ],
+      "related": [
+        "facebook-ads-library-scraper",
+        "linkedin-ad-scraper",
         "youtube-comments-scraper"
       ]
     }

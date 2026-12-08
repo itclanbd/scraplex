@@ -93,8 +93,10 @@ const RENDER: Record<string, (p: P) => React.ReactNode> = {
   scraper_catalog: ({ d, site, secProps }) => (
     <Plain secProps={secProps}>
       <SectionHead eyebrow={d.eyebrow} title={d.title} lede={d.lede} />
-      <div className="cards cards-3">{site.scrapers.map(s => <ScraperHomeCard key={s.slug} s={s} settings={site.settings} see={d.see_label} apify={d.apify_label} />)}</div>
-      <RequestBox title={d.request_title} text={d.request_text} button={d.request_button} />
+      <div className="cards cards-3">
+        {site.scrapers.map(s => <ScraperHomeCard key={s.slug} s={s} settings={site.settings} see={d.see_label} apify={d.apify_label} />)}
+        <RequestBox title={d.request_title} text={d.request_text} button={d.request_button} />
+      </div>
     </Plain>
   ),
 

@@ -774,7 +774,12 @@ main > .section:nth-of-type(even) .chip { background: var(--surface); }
   .cards-3 .card-head .sym { width: 60px; height: 60px; }
   .cards-3 .price-tag { grid-column: 1 / -1; text-align: left; display: flex; gap: 8px; align-items: baseline; }
   .cards-3 .uses { grid-template-columns: 1fr; }
+  /* The request box takes whatever the last row leaves free. */
+  .cards-3 > .card:nth-child(3n+1) + .request { grid-column: span 2; }
+  .cards-3 > .card:nth-child(3n+2) + .request { grid-column: span 1; }
+  .cards-3 > .card:nth-child(3n+1) + .request, .cards-3 > .card:nth-child(3n+2) + .request { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: center; padding: 32px; }
 }
+.cards-3 > .request { grid-column: 1 / -1; margin-top: 0; }
 
 /* Home demo: link to the full scraper page as a pill */
 .picker-note { display: grid; gap: 10px; justify-items: start; }

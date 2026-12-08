@@ -19,7 +19,7 @@ export const seedSettings: Settings = {
   footer_tagline: "Ready-made scrapers you can run today, and custom data feeds built and maintained for you.",
   footer_left: 'Scraplex, a product of <a href="https://itclanbd.com" target="_blank" rel="noopener">ITclan BD</a>',
   footer_right: "Building data tools since 2016.",
-  footer_note: "Daraz, YouTube, Google Maps, Facebook and LinkedIn are trademarks of their owners. Scraplex is an independent tool and is not affiliated with them.",
+  footer_note: "Daraz, YouTube, Google Maps, Facebook, LinkedIn and TikTok are trademarks of their owners. Scraplex is an independent tool and is not affiliated with them.",
   header_cta: { label: "Get a custom feed", href: "/custom", style: "mark" },
   google_site_verification: "PK_tRd7WuOCUDdievt8qqOQf_zm58DncDW0Tk0uQbTg",
   ga_measurement_id: "",
@@ -211,6 +211,19 @@ const DEMO: Record<string, Partial<Scraper>> = {
       result: "50 ads with copy, buttons, impressions and run dates (shown for EU ads).",
     },
   },
+  "tiktok-ads-library-scraper": {
+    unit: "ads", calc_label: "TikTok Ads", compare_label: "TikTok Ads", guide_group: "",
+    calc_tip: "Pulling 1,000 competitor ads costs about $0.39.",
+    card_fields: ["Advertiser Name", "Ad Title", "Ad Dates", "Ad Audience", "Video 1", "Image 1"],
+    card_uses: [{ title: "Creative inspiration", text: "Collect video ads from your industry." }, { title: "Ad monitoring", text: "Catch a brand's new ads on a schedule." }],
+    demo: {
+      input: [{ key: "target", value: "\"running shoes\"" }, { key: "region", value: "\"DE\"" }, { key: "status", value: "\"active\"" }, { key: "limit", value: "70" }],
+      log: [{ line: "Opening the TikTok Ads Library", count: 0 }, { line: "Searching \"running shoes\" in DE", count: 0 }, { line: "This month · 28 ads", count: 28 }, { line: "Last month · 52 ads", count: 52 }, { line: "Earlier · 70 ads", count: 70 }, { line: "Saved 70 ads", count: 70 }],
+      cols: ["Advertiser Name", "Ad Title", "FirstShown", "LastShown", "Ad Audience"], sel: 4, wrap: 1,
+      rows: [["Stride Lab GmbH", "Lighter on every kilometre", "2026-11-04", "2026-12-01", "10K-100K"], ["Northpeak Running", "Wet trail? Keep going.", "2026-11-12", "2026-12-02", "100K-200K"], ["Pace & Co", "Free returns on your first pair", "2026-11-18", "2026-12-01", "1K-10K"], ["Kite Athletics", "Winter drop is live", "2026-11-25", "2026-12-02", "10K-100K"], ["Loop Footwear", "Find your fit in two minutes", "2026-10-29", "2026-11-30", "0-1K"]],
+      result: "70 ads with their text, shown dates and audience size.",
+    },
+  },
 };
 
 export const seedScrapers: Scraper[] = scrapersJson.scrapers.map((s, i) => {
@@ -301,9 +314,9 @@ export const seedPages: Page[] = [
       sec("home-hero", "home_hero", {
         say: "Hi, I'm Lex. Watch me read this page for you.",
         title: "Point me at a website. I'll hand you a *spreadsheet*.",
-        lede: "Scraplex runs ready-made scrapers for Daraz, YouTube, Google Maps and the Facebook and LinkedIn ad libraries, and builds custom data feeds for any other site. You get clean rows in CSV, Excel, JSON or Google Sheets.",
+        lede: "Scraplex runs ready-made scrapers for Daraz, YouTube, Google Maps and the Facebook, LinkedIn and TikTok ad libraries, and builds custom data feeds for any other site. You get clean rows in CSV, Excel, JSON or Google Sheets.",
         buttons: [{ label: "Watch a scraper run", href: "#demo", style: "mark" }, { label: "Browse scrapers", href: "#scrapers", style: "plain" }],
-        stats: ["*{count}* ready scrapers", "*5* Daraz markets", "from *$0.50* per 1,000 rows", "building since *2016*"],
+        stats: ["*{count}* ready scrapers", "*5* Daraz markets", "from *$0.39* per 1,000 rows", "building since *2016*"],
         scene_url: "daraz.com.bd/catalog/?q=",
         scene_keyword: "earbuds",
         scene_file: "dataset · daraz-earbuds.csv",
@@ -488,7 +501,7 @@ export const seedPages: Page[] = [
         aside_text: "Didn't find your answer? Put the question in the form and the team will answer it with your pilot plan.",
         aside_button: { label: "Go to the form", href: "#quote", style: "mark" },
         aside2_label: "Prefer to run it yourself?",
-        aside2_text: "Our ready-made scrapers start at $0.50 per 1,000 rows on Apify.",
+        aside2_text: "Our ready-made scrapers start at $0.39 per 1,000 rows on Apify.",
         aside2_button: { label: "Browse scrapers", href: "/scrapers", style: "plain" },
       }, { anchor: "faq" }),
       sec("cus-band", "cta_band", {
@@ -585,7 +598,7 @@ export const seedPages: Page[] = [
         title: "Run it yourself, or have it run for you",
         lede: "",
         boxes: [
-          { title: "Ready-made scrapers", price: "from $0.50", price_note: "per 1,000 rows, billed by Apify", bullets: ["Start in minutes with a free Apify account", "Export to CSV, JSON, Excel or Google Sheets", "Schedules, webhooks and API access"], button: { label: "Browse scrapers", href: "/#scrapers", style: "ink" }, highlight: false },
+          { title: "Ready-made scrapers", price: "from $0.39", price_note: "per 1,000 rows, billed by Apify", bullets: ["Start in minutes with a free Apify account", "Export to CSV, JSON, Excel or Google Sheets", "Schedules, webhooks and API access"], button: { label: "Browse scrapers", href: "/#scrapers", style: "ink" }, highlight: false },
           { title: "Custom data feeds", price: "Fixed quote", price_note: "after a free pilot", bullets: ["Any site, the exact fields you need", "100 sample rows before you commit", "We fix it when the site changes"], button: { label: "Get a custom feed", href: "/custom", style: "mark" }, highlight: true },
         ],
       }),
