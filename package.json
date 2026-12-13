@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "test:db": "tsx --test tests/db/*.test.ts",
     "seed": "tsx scripts/seed.ts",
     "seed:sql": "tsx scripts/seed.ts --sql"
   },

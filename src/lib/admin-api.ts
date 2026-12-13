@@ -17,7 +17,7 @@ export const fail = (message: string, status = 400) => NextResponse.json({ error
 /* Before supabase/migrations/0003_roles.sql runs there are no roles yet; keep the old meaning so nobody is locked out. */
 const LEGACY: Record<string, string[]> = {
   admin: ["*"],
-  editor: ALL_PERMISSIONS.filter(p => !p.startsWith("users.") && p !== "roles.manage" && p !== "mail.manage"),
+  editor: ALL_PERMISSIONS.filter(p => !p.startsWith("users.") && !p.startsWith("billing.") && p !== "roles.manage" && p !== "mail.manage"),
 };
 
 /** The signed-in user and their permissions, or an error response. */
@@ -75,7 +75,7 @@ export function pick(table: string, body: Record<string, unknown>) {
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const PATH = /^\/([a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)*)?$/;
-const RESERVED = /^\/(admin|login|api|_next|scrapers\/.+|guides\/.+|sitemap\.xml|robots\.txt|favicon\.svg|assets|llms\.txt)(\/|$)/;
+const RESERVED = /^\/(admin|login|account|signin|signup|api|_next|scrapers\/.+|guides\/.+|sitemap\.xml|robots\.txt|favicon\.svg|assets|llms\.txt)(\/|$)/;
 
 /** Returns an error message, or null when the row is fine. */
 export function validate(table: string, row: Record<string, unknown>, partial: boolean): string | null {

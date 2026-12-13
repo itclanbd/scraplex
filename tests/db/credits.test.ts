@@ -1,0 +1,175 @@
+/* Money rules, checked against a real Postgres. Needs local Postgres binaries. */
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { execFile, execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { promisify } from "node:util";
+
+const run = promisify(execFile);
+const dir = mkdtempSync(join(tmpdir(), "scx-db-"));
+const PORT = "55432";
+const psqlArgs = (q: string) => ["-h", dir, "-p", PORT, "-U", "postgres", "-d", "postgres", "-qtA", "-v", "ON_ERROR_STOP=1", "-c", q];
+const sql = async (q: string) => (await run("psql", psqlArgs(q))).stdout.trim();
+const fails = (q: string, re: RegExp) => assert.rejects(sql(q), (e: any) => re.test(e.stderr));
+/** Runs a query as a signed-in user, the way Supabase would. */
+const as = (id: string, q: string) => `set role authenticated; set request.jwt.claims = '{"sub":"${id}"}'; ${q}`;
+
+let plan = "";
+const bin = () => execFileSync("bash", ["-c", "ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1"]).toString().trim();
+
+before(async () => {
+  execFileSync(join(__dirname, "cluster.sh"), [dir, PORT], { stdio: "inherit" });
+  plan = await sql("insert into plans (name, price, credits, active) values ('Starter', 10, 1000, true) returning id");
+});
+after(() => { execFileSync(join(bin(), "pg_ctl"), ["-D", join(dir, "data"), "stop", "-m", "immediate"]); rmSync(dir, { recursive: true, force: true }); });
+
+async function customer() {
+  const id = randomUUID();
+  await sql(`insert into auth.users (id, email, raw_user_meta_data) values ('${id}', '${id}@t.test', '{"customer":"true"}')`);
+  return id;
+}
+const pay = (u: string, ref: string = randomUUID()) => sql(`select id from create_payment('${u}', '${plan}', '${ref}', '')`);
+const confirm = (p: string) => sql(`select status from confirm_payment('${p}', null)`);
+const balance = (u: string) => sql(`select coalesce((select balance from credit_accounts where user_id = '${u}'), 0)`).then(Number);
+const start = (u: string, units = 1, key = randomUUID(), op = "shopee_product") =>
+  sql(`select start_usage('${u}', '${op}', ${units}, '{}', '${key}')`).then(JSON.parse);
+const finish = (id: string, ok: boolean) => sql(`select finish_usage('${id}', ${ok}, null, 200, '', 5)`).then(JSON.parse);
+const grant = (u: string, n: number) => sql(`select adjust_credits('${u}', ${n}, 'test grant', null, '${randomUUID()}')`);
+
+test("every sign-up is a customer with no CMS role, whatever it sends", async () => {
+  const u = randomUUID();
+  await sql(`insert into auth.users (id, email) values ('${u}', '${u}@t.test')`);
+  assert.equal(await sql(`select role || ' ' || is_customer from profiles where id = '${u}'`), "none true");
+});
+
+test("confirming a payment twice allocates once", async () => {
+  const u = await customer(), p = await pay(u);
+  await confirm(p); await confirm(p);
+  assert.equal(await balance(u), 1000);
+  assert.equal(await sql(`select count(*) from credit_transactions where user_id = '${u}'`), "1");
+});
+
+test("parallel confirmations allocate once", async () => {
+  const u = await customer(), p = await pay(u);
+  await Promise.all(Array.from({ length: 6 }, () => confirm(p)));
+  assert.equal(await balance(u), 1000);
+});
+
+test("credits carry over after expiry: 1000, use 600, buy again = 1400", async () => {
+  const u = await customer();
+  await confirm(await pay(u));
+  await sql(`update api_operations set cost_per_unit = 6 where key = 'shopee_product'`);
+  await finish((await start(u, 100)).usage.id, true);
+  await sql(`update api_operations set cost_per_unit = 1 where key = 'shopee_product'`);
+  await sql(`update subscriptions set ends_at = now() - interval '1 day' where user_id = '${u}'`);
+  assert.equal(await balance(u), 400);
+  await confirm(await pay(u));
+  assert.equal(await balance(u), 1400);
+  assert.equal(await sql(`select string_agg(status, ',' order by created_at) from subscriptions where user_id = '${u}'`), "expired,active");
+  assert.equal(await sql(`select purchased || ' ' || consumed from credit_accounts where user_id = '${u}'`), "2000 600");
+});
+
+test("renewing early extends the end date", async () => {
+  const u = await customer();
+  await confirm(await pay(u)); await confirm(await pay(u));
+  assert.equal(await sql(`select count(*) from subscriptions where user_id = '${u}'`), "1");
+  assert.equal(await sql(`select ends_at > now() + interval '55 days' from subscriptions where user_id = '${u}'`), "t");
+});
+
+test("a payment reference can't be used twice", async () => {
+  const u = await customer(), v = await customer();
+  await pay(u, "TXN-ABC");
+  await assert.rejects(pay(v, "txn-abc"), (e: any) => /payments_reference_idx/.test(e.stderr));
+});
+
+test("parallel calls never overdraw", async () => {
+  const u = await customer(); await grant(u, 5);
+  const r = await Promise.allSettled(Array.from({ length: 12 }, () => start(u)));
+  assert.equal(r.filter(x => x.status === "fulfilled").length, 5);
+  assert.equal(await balance(u), 0);
+});
+
+test("the same request key is charged once", async () => {
+  const u = await customer(); await grant(u, 10);
+  const key = randomUUID();
+  const r = await Promise.all([start(u, 1, key), start(u, 1, key), start(u, 1, key)]);
+  assert.equal(r.filter(x => !x.replayed).length, 1);
+  assert.equal(await balance(u), 9);
+});
+
+test("a failed call is refunded once", async () => {
+  const u = await customer(); await grant(u, 10);
+  const { usage } = await start(u, 2, randomUUID(), "shopee_category_top");
+  assert.equal(await balance(u), 0);
+  await finish(usage.id, false); await finish(usage.id, false); await finish(usage.id, true);
+  assert.equal(await balance(u), 10);
+  assert.equal(await sql(`select consumed from credit_accounts where user_id = '${u}'`), "0");
+});
+
+test("a call that never finished is refunded", async () => {
+  const u = await customer(); await grant(u, 3);
+  const { usage } = await start(u);
+  await sql(`update usage_logs set created_at = now() - interval '20 minutes' where id = '${usage.id}'`);
+  await sql(`select reclaim_stale_usage('${u}')`);
+  assert.equal(await balance(u), 3);
+  await finish(usage.id, true);
+  assert.equal(await balance(u), 3);
+});
+
+test("limits: suspension, rate, disabled operation, negative adjustment, missing reason", async () => {
+  const u = await customer(); await grant(u, 100);
+  await assert.rejects(grant(u, -101), (e: any) => /insufficient_credits/.test(e.stderr));
+  await fails(`select adjust_credits('${u}', 1, '', null, 'k-00000001')`, /reason_required/);
+  for (let i = 0; i < 20; i++) await start(u);
+  await assert.rejects(start(u), (e: any) => /rate_limited/.test(e.stderr));
+  await sql(`update profiles set active = false where id = '${u}'`);
+  await assert.rejects(start(u), (e: any) => /account_suspended/.test(e.stderr));
+  await sql(`update api_operations set enabled = false where key = 'shopee_seller_top'`);
+  const v = await customer();
+  await assert.rejects(start(v, 1, randomUUID(), "shopee_seller_top"), (e: any) => /operation_disabled/.test(e.stderr));
+});
+
+test("adjusting with the same request key applies once", async () => {
+  const u = await customer(), k = randomUUID();
+  await sql(`select adjust_credits('${u}', 7, 'bonus', null, '${k}')`); await sql(`select adjust_credits('${u}', 7, 'bonus', null, '${k}')`);
+  assert.equal(await balance(u), 7);
+});
+
+test("the ledger can't be edited", async () => {
+  const u = await customer(); await grant(u, 1);
+  await fails(`update credit_transactions set amount = 99 where user_id = '${u}'`, /cannot be changed/);
+  await fails(`delete from credit_transactions where user_id = '${u}'`, /cannot be changed/);
+});
+
+test("customers see only their own rows and can't change money", async () => {
+  const a = await customer(), b = await customer();
+  await grant(a, 5); await grant(b, 9);
+  assert.equal(await sql(as(a, "select string_agg(balance::text, ',') from credit_accounts")), "5");
+  await fails(as(a, "update credit_accounts set balance = 1000000"), /permission denied/);
+  await fails(as(a, `select adjust_credits('${a}', 100, 'free money', null, 'k-00000002')`), /permission denied/);
+  await fails(as(a, `select post_credits('${a}', 'purchase', 100, 'x')`), /permission denied/);
+  assert.equal(await sql(as(a, "select count(*) from roles")), "0");
+  await sql(as(a, `update profiles set role = 'admin', is_customer = false where id = '${a}'`));
+  assert.equal(await sql(`select role || ' ' || is_customer from profiles where id = '${a}'`), "none true");
+});
+
+test("looking at your account leaves a user deletable; credit history doesn't", async () => {
+  const idle = await customer(), used = await customer();
+  await sql(`select reclaim_stale_usage('${idle}')`);
+  await sql(`delete from profiles where id = '${idle}'`);
+  await grant(used, 1);
+  await fails(`delete from profiles where id = '${used}'`, /violates foreign key/);
+});
+
+test("repeating an admin activation, with or without credits, adds one period", async () => {
+  for (const grantCredits of [false, true]) {
+    const u = await customer(), k = randomUUID();
+    const activate = () => sql(`select admin_subscribe('${u}', '${plan}', ${grantCredits}, null, '${k}')`);
+    await activate(); await activate();
+    assert.equal(await sql(`select ends_at < now() + interval '40 days' from subscriptions where user_id = '${u}'`), "t");
+    assert.equal(await balance(u), grantCredits ? 1000 : 0);
+  }
+});

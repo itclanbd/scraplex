@@ -85,7 +85,7 @@ async function seedAdmin() {
     console.log(`Created admin user ${email} with the password from ADMIN_PASSWORD. Change it after signing in.`);
   }
   // The trigger makes the profile; make sure it exists and has the admin role.
-  const { error } = await db.from("profiles").upsert({ id: userId, email, full_name: name, role: "admin" }, { onConflict: "id", ignoreDuplicates: false });
+  const { error } = await db.from("profiles").upsert({ id: userId, email, full_name: name, role: "admin", is_customer: false }, { onConflict: "id", ignoreDuplicates: false });
   if (error) throw error;
 }
 

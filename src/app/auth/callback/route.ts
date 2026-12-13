@@ -6,7 +6,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const code = url.searchParams.get("code");
   const next = url.searchParams.get("next") || "/admin/profile";
-  const safeNext = next.startsWith("/admin") ? next : "/admin";
+  const safeNext = next.startsWith("/admin") || next.startsWith("/account") ? next : "/admin";
   if (code) {
     const supabase = await serverClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);

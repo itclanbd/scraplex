@@ -70,6 +70,10 @@ export async function DELETE(_req: Request, { params }: P) {
   if (current?.permissions.includes("*") && target.active && (await otherActiveAdmins(admin, id)) === 0) {
     return fail("This is the last active administrator and can't be removed.");
   }
+  // Credit history is kept for audit, so an account that has any can only be disabled.
+  const history = await Promise.all(["credit_transactions", "payments", "usage_logs", "subscriptions"].map(t =>
+    admin.from(t).select("user_id", { count: "exact", head: true }).eq("user_id", id)));
+  if (history.some(h => h.count)) return fail("This person has credit history, so the account can't be removed. Disable it instead.", 409);
   const { error } = await admin.auth.admin.deleteUser(id);
   if (error) return fail(error.message);
   return json({ ok: true });

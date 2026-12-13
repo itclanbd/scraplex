@@ -12,5 +12,5 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     const host = (h.get("x-forwarded-host") || h.get("host") || "").split(",")[0].trim();
     base = host ? `${(h.get("x-forwarded-proto") || "https").split(",")[0].trim()}://${host}` : "";
   }
-  return { rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/admin", "/login"] }, sitemap: `${base}/sitemap.xml` };
+  return { rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/admin", "/login", "/account", "/signin", "/signup"] }, sitemap: `${base}/sitemap.xml` };
 }

@@ -18,6 +18,9 @@ const NAV: { href: string; label: string; icon: string; perm?: Permission; badge
   { href: "/admin/guides", label: "Guides", perm: "guides.view", icon: "M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM9 9h6M9 13h6" },
   { href: "/admin/media", label: "Media", perm: "media.view", icon: "M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4" },
   { href: "/admin/leads", label: "Leads", perm: "leads.view", icon: "M4 6h16v12H4zM4 7l8 6 8-6", badge: true },
+  { href: "/admin/customers", label: "Customers", perm: "billing.view", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
+  { href: "/admin/billing", label: "Billing", perm: "billing.view", icon: "M3 6h18v12H3zM3 10h18M7 15h4" },
+  { href: "/admin/api", label: "API", perm: "billing.view", icon: "M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" },
   { href: "/admin/users", label: "Users", any: ["users.view", "roles.manage"], icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3" },
   { href: "/admin/settings", label: "Settings", any: ["settings.view", "mail.manage"], icon: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 12l2-1-1-3-2 .2-1.3-1.3.2-2-3-1-1 2h-1.8l-1-2-3 1 .2 2L6 8.2 4 8l-1 3 2 1v1.8l-2 1 1 3 2-.2 1.3 1.3-.2 2 3 1 1-2h1.8l1 2 3-1-.2-2 1.3-1.3 2 .2 1-3-2-1z" },
 ];

@@ -8,7 +8,8 @@ export type Permission =
   | "media.view" | "media.upload" | "media.delete"
   | "leads.view" | "leads.edit" | "leads.delete"
   | "settings.view" | "settings.edit" | "mail.manage"
-  | "users.view" | "users.manage" | "roles.manage";
+  | "users.view" | "users.manage" | "roles.manage"
+  | "billing.view" | "billing.manage";
 
 const content = (key: "pages" | "scrapers" | "guides", noun: string) => [
   { key: `${key}.view` as Permission, label: `See ${noun}`, help: "Open them in the CMS, including drafts." },
@@ -33,6 +34,10 @@ export const PERMISSION_GROUPS: { group: string; items: { key: Permission; label
     { key: "settings.edit", label: "Edit site settings and page templates" },
     { key: "mail.manage", label: "Email settings", help: "SMTP server and password for form emails." },
   ] },
+  { group: "Billing", items: [
+    { key: "billing.view", label: "See customers, payments and API usage", help: "Includes names, email addresses and balances." },
+    { key: "billing.manage", label: "Manage plans, credits and payments", help: "Confirm payments, add or remove credits, suspend customers." },
+  ] },
   { group: "Users", items: [
     { key: "users.view", label: "See users" },
     { key: "users.manage", label: "Add, edit and remove users", help: "Can only give out roles with permissions they have themselves." },
@@ -52,6 +57,7 @@ export const REQUIRES: Partial<Record<Permission, Permission[]>> = {
   "leads.edit": ["leads.view"], "leads.delete": ["leads.view"],
   "settings.edit": ["settings.view"],
   "users.manage": ["users.view"], "roles.manage": ["users.view"],
+  "billing.manage": ["billing.view"],
 };
 
 /** Valid, de-duplicated permissions with their requirements added. */

@@ -5,5 +5,6 @@ import { serverClient } from "@/lib/supabase/server";
 export async function POST(req: Request) {
   const supabase = await serverClient();
   await supabase.auth.signOut();
-  return NextResponse.redirect(new URL("/login", req.url), { status: 303 });
+  const to = new URL(req.url).searchParams.get("to") === "signin" ? "/signin" : "/login";
+  return NextResponse.redirect(new URL(to, req.url), { status: 303 });
 }

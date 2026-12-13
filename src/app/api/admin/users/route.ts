@@ -8,7 +8,7 @@ const isEmail = (s: string) => /^[^@\s<>,;"]+@[^@\s<>,;"]+\.[^@\s<>,;"]+$/.test(
 /* GET: everyone with a CMS account. POST: add a user with a password and role. */
 export async function GET() {
   const ctx = await requirePerm("users.view"); if (ctx instanceof NextResponse) return ctx;
-  const { data, error } = await ctx.supabase.from("profiles").select("id, email, full_name, avatar_url, role, active, created_at").order("created_at");
+  const { data, error } = await ctx.supabase.from("profiles").select("id, email, full_name, avatar_url, role, active, created_at").or("is_customer.eq.false,role.neq.none").order("created_at");
   if (error) return dbError(error);
   // Sign-in details live in Supabase Auth, readable only with the secret key.
   const auth = new Map<string, { last_sign_in_at: string | null }>();
@@ -43,12 +43,20 @@ export async function POST(req: Request) {
   const problem = grantProblem(ctx.perms, role?.permissions); if (problem) return fail(problem, 403);
 
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name } });
+  let id = data.user?.id;
   if (error) {
-    if (/already been registered|already exists/i.test(error.message)) return fail("A user with that email already exists.", 409);
-    return fail(error.message);
+    if (!/already been registered|already exists/i.test(error.message)) return fail(error.message);
+    // Someone who signed up as a customer can be made staff. The password typed here replaces theirs,
+    // so whoever registered the address can't keep using it with staff access.
+    const { data: found } = await admin.from("profiles").select("id, active").eq("email", email).eq("is_customer", true).eq("role", "none").maybeSingle();
+    if (!found || !found.active) return fail("A user with that email already exists.", 409);
+    if (!role!.permissions.length) return fail("That email has a customer account. Pick a role with access to make them staff.", 409);
+    const { error: e1 } = await admin.auth.admin.updateUserById(found.id, { password, email_confirm: true });
+    if (e1) return fail(e1.message);
+    id = found.id;
   }
-  // The signup trigger made the profile with no access; set the chosen role.
-  const { error: e2 } = await admin.from("profiles").upsert({ id: data.user.id, email, full_name, role: roleKey, active: true }, { onConflict: "id" });
+  // The signup trigger made the profile as a customer with no access; set the chosen role.
+  const { error: e2 } = await admin.from("profiles").upsert({ id: id!, email, full_name, role: roleKey, active: true, is_customer: false }, { onConflict: "id" });
   if (e2) return dbError(e2);
-  return json({ id: data.user.id }, 201);
+  return json({ id }, 201);
 }

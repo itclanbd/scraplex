@@ -363,3 +363,18 @@ html:has(.a-body) { scroll-padding-bottom: 90px; }
 .r-item.r-na { opacity: .45; cursor: not-allowed; }
 @media (max-width: 760px) { .r-group { grid-template-columns: 1fr; } }
 .f-in:disabled, .f-in[readonly] { background: var(--a-sunk); color: var(--a-ink); cursor: default; }
+
+/* ---------- Customer account and billing ---------- */
+.s-success, .s-confirmed, .s-active { background: var(--a-ok-soft); color: var(--a-ok); }
+.s-pending { background: var(--a-mark-soft); color: var(--a-ink); }
+.s-failed, .s-rejected, .s-cancelled, .s-suspended { background: var(--a-err-soft); color: var(--a-err); }
+.ac-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; align-items: stretch; }
+.ac-plans .a-card { margin: 0; }
+.ac-price b { font-size: 26px; }
+.ac-run { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.ac-scroll { overflow: auto; max-height: 65vh; border: 1px solid var(--a-line); border-radius: 8px; }
+.ac-result td { max-width: 320px; overflow-wrap: anywhere; font-size: 13.5px; }
+.ac-result th { padding-top: 10px; }
+.ac-raw { max-height: 65vh; overflow: auto; margin: 0; padding: 12px; background: var(--a-sunk); border-radius: 8px; font: 12.5px/1.5 var(--a-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ac-pre { white-space: pre-wrap; }
+@media (max-width: 760px) { .ac-result thead { display: table-header-group; } .ac-result tr { display: table-row; } .ac-result td { border-bottom: 1px solid var(--a-line); padding: 8px; } }

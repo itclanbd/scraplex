@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { SetupNotice } from "@/components/admin/SetupNotice";
+import { requireAccount } from "@/lib/account";
 import { requireUser } from "@/lib/admin-api";
 import { getSettings } from "@/lib/data";
 import { hasSupabase } from "@/lib/supabase/env";
@@ -15,6 +16,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const ctx = await requireUser();
   if (ctx instanceof NextResponse) {
     if (ctx.status === 401) redirect("/login");
+    // Customers who land here belong in their own area.
+    const account = await requireAccount();
+    if (!(account instanceof NextResponse) && !account.staff) redirect("/account");
     return (
       <div className="lg-wrap"><div className="lg-card setup">
         <h1>No CMS access</h1>

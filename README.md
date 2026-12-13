@@ -17,10 +17,10 @@ Without Supabase settings the site renders its built-in starting content (`src/l
 ## Connect Supabase
 
 1. **Create a project** at supabase.com.
-2. **Create the tables**: open *SQL Editor* and run the files in `supabase/migrations/` in order: `0001_init.sql`, `0002_mail.sql`, `0003_roles.sql`, `0004_guide_cta_box.sql`. They create the tables, the `media` storage bucket, the email settings, and the roles with the row-level security that enforces them. Each is safe to run again.
+2. **Create the tables**: open *SQL Editor* and run the files in `supabase/migrations/` in order: `0001_init.sql`, `0002_mail.sql`, `0003_roles.sql`, `0004_guide_cta_box.sql`, `0005_ad_scrapers.sql`, `0006_tiktok_scraper.sql`, `0007_credits.sql`. They create the tables, the `media` storage bucket, the email settings, and the roles with the row-level security that enforces them. Each is safe to run again.
 3. **Auth settings** (*Authentication*):
-   - *Sign In / Providers → Email*: turn **off** "Allow new users to sign up". CMS users are created by an admin, not by sign-up. Anyone who does sign up gets the role `none` and cannot open the CMS.
-   - *URL Configuration*: set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback` (and `http://localhost:3000/auth/callback`) to the redirect URLs. Password-reset and email-change links go through it.
+   - *Sign In / Providers → Email*: turn **on** "Allow new users to sign up" so customers can create accounts, and keep "Confirm email" on. Turn it on only after `0007_credits.sql` has run. Anyone who signs up gets the role `none` and cannot open the CMS.
+   - *URL Configuration*: set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback**` (the `**` covers the `?next=` part; also add `http://localhost:3000/auth/callback**`) to the redirect URLs. Sign-up, password-reset and email-change links go through it.
 4. **Environment**: copy `.env.example` to `.env.local` and fill in the URL, the anon (publishable) key, the secret (service role) key, and the default admin's email, name and password.
 5. **Seed**:
    ```bash
@@ -58,6 +58,27 @@ Gmail and Outlook need an app password, and SMTP on port 25 is blocked on Vercel
 
 Ctrl/Cmd+S saves, and the CMS warns before you leave with unsaved changes. HTML fields are trusted: anyone with CMS access can add scripts to the site, so only give access to people you trust.
 
+## Customers, credits and the API
+
+Customers sign up at `/signup` and use `/account`: balance, plans, the three Shopee lookups and history. Staff manage them in the CMS under **Customers**, **Billing** and **API** (permissions *See* / *Manage* under Billing; administrators have both).
+
+### Set it up
+1. Run `supabase/migrations/0007_credits.sql`, then turn sign-ups on (see *Connect Supabase*, step 3).
+2. Register one service account on **each** API (`POST /auth/register` with `{"email","password"}`), using the same email and password.
+3. Set on the server (`.env.local`, and Vercel): `SCRAPLEX_PRODUCT_API_URL`, `SCRAPLEX_SELLER_API_URL`, `SCRAPLEX_API_EMAIL`, `SCRAPLEX_API_PASSWORD`. `SUPABASE_SERVICE_ROLE_KEY` is required.
+4. In the CMS: **Billing → Plans**, add your plans and the "How customers pay" text; **Billing → Prices**, check the credits per operation; **API**, check both show *Active*.
+
+### How it behaves
+- Credits belong to the user and never expire. Each purchase adds to the balance.
+- Payments are manual: the customer pays you outside the site and submits the reference; **Confirm** in Billing adds the credits once. A payment gateway can call `confirm_payment()` from a verified webhook later.
+- Buying the current plan again moves its end date forward. A different plan replaces it and starts a new period. Nothing renews by itself. An ending or cancelled subscription doesn't touch credits.
+- Credits are taken before an API call and returned if it fails or finds nothing. A call that never finishes is refunded after 15 minutes. Each customer can make 20 calls a minute.
+- A category lookup can take up to 5 minutes; check that your Vercel plan allows functions that long.
+- Balances only change through the database functions in `0007_credits.sql`, and every change is a row in `credit_transactions`, which can't be edited. Accounts with history can be suspended but not deleted.
+
+### Tests
+`npm test` (API client and charging flow) and `npm run test:db` (money rules; needs local PostgreSQL binaries, set `PG_BIN` if they aren't in `/usr/lib/postgresql`).
+
 ## How it fits together
 
 ```
@@ -67,6 +88,9 @@ src/app/(site)/          public site (own root layout, site.css)
   guides/[slug]/         guide template
 src/app/(cms)/           /login and /admin (own root layout, admin.css)
 src/app/api/admin/*      CMS API: checks the session, writes to Supabase, refreshes cached pages
+src/app/(cms)/account    customer area (/signin, /signup beside it)
+src/lib/scraplex-api/    the two scraper APIs: client, settings, operations
+src/lib/billing/         credits: database calls and the charge-run-refund flow
 src/app/api/leads        free-pilot form submissions and their emails (src/lib/mail.ts)
 src/app/sitemap.ts, robots.ts
 src/proxy.ts             refreshes the Supabase session; guards /admin and /api/admin
