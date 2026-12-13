@@ -99,6 +99,8 @@ export interface Scraper {
   unit: string;
   icon_url: string;
   apify_url: string;
+  /** Run on Scraplex with credits ("Try now") instead of on Apify. */
+  run_on_platform: boolean;
   intro: string;
   facts: { label: string; value: string }[];
   field_groups: { group: string; fields: string }[];

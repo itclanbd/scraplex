@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { priceLabel, unitLabel } from "@/lib/site";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, Empty, ErrorBox, Header, Loading, Modal, SaveBar, Status, timeAgo, useToast } from "../ui";
@@ -32,7 +33,7 @@ export function ScrapersList() {
               {data.map(s => (
                 <tr key={s.id}>
                   <td><span className="a-row-ic">{s.icon_url ? <img src={s.icon_url} alt="" /> : null}</span><NextLink href={`/admin/scrapers/${s.id}`} className="a-strong">{s.name}</NextLink><div className="a-muted"><code>/scrapers/{s.slug}</code> · {s.cat_name}</div></td>
-                  <td>${Number(s.price).toFixed(2)} <span className="a-muted">/ 1,000 {s.unit}</span></td>
+                  <td>{priceLabel(s)} <span className="a-muted">{unitLabel(s)}</span>{s.run_on_platform ? <> <span className="a-badge s-new">Try now</span></> : null}</td>
                   <td>{s.sort}</td>
                   <td><Status value={s.status} /></td>
                   <td className="a-muted">{timeAgo(s.updated_at)}</td>

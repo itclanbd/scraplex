@@ -2,9 +2,16 @@
 import type { Guide, MenuItem, Scraper, Settings, SiteData } from "./types";
 import { slugify } from "./util";
 
-export const priceLabel = (s: Pick<Scraper, "price">) => "$" + Number(s.price).toFixed(2);
-export const unitLabel = (s: Pick<Scraper, "unit">) => `per 1,000 ${s.unit}`;
+type Priced = Pick<Scraper, "price" | "run_on_platform">;
+/** Platform scrapers are paid in credits; Apify ones in dollars per 1,000 results. */
+export const priceLabel = (s: Priced) => s.run_on_platform
+  ? `${Number(s.price)} credit${Number(s.price) === 1 ? "" : "s"}` : "$" + Number(s.price).toFixed(2);
+export const unitLabel = (s: Pick<Scraper, "unit" | "run_on_platform">) => (s.run_on_platform ? `per ${s.unit}` : `per 1,000 ${s.unit}`);
 export const apifyUrl = (s: Pick<Scraper, "slug" | "apify_url">, settings: Settings) => s.apify_url || settings.apify_base + s.slug;
+
+/** The main button of a scraper: run it here, or on Apify. */
+export const runLink = (s: Pick<Scraper, "slug" | "apify_url" | "run_on_platform">, settings: Settings, apifyText: string) =>
+  s.run_on_platform ? { href: "/account/run", label: "Try now", newTab: false } : { href: apifyUrl(s, settings), label: apifyText, newTab: true };
 
 /** Absolute site URL without trailing slash, or "" when unknown. */
 export function siteUrl(settings?: Settings) {

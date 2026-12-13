@@ -1,7 +1,7 @@
 import NextLink from "next/link";
 import { Img } from "./Img";
 import { SmartLink } from "./Btn";
-import { apifyUrl, priceLabel, unitLabel } from "@/lib/site";
+import { priceLabel, runLink, unitLabel } from "@/lib/site";
 import { fmtDate } from "@/lib/util";
 import type { Guide, Scraper, Settings } from "@/lib/types";
 
@@ -43,6 +43,7 @@ export function ScraperCard({ s, heading = "h3", cta }: { s: Scraper; heading?: 
 
 /** Larger card on the home page catalog. */
 export function ScraperHomeCard({ s, settings, see, apify }: { s: Scraper; settings: Settings; see: string; apify: string }) {
+  const run = runLink(s, settings, apify);
   return (
     <article className={`card cat-${s.cat}`}>
       <div className="card-head">
@@ -55,7 +56,7 @@ export function ScraperHomeCard({ s, settings, see, apify }: { s: Scraper; setti
       <div className="uses">{s.card_uses.map((u, i) => <div key={i} className="use"><b>{u.title}</b><span>{u.text}</span></div>)}</div>
       <div className="btn-row">
         <NextLink className="btn btn-ink btn-sm" href={`/scrapers/${s.slug}`}>{see}</NextLink>
-        <SmartLink className="btn btn-sm" href={apifyUrl(s, settings)} newTab>{apify}</SmartLink>
+        <SmartLink className="btn btn-sm" href={run.href} newTab={run.newTab}>{run.label}</SmartLink>
       </div>
     </article>
   );

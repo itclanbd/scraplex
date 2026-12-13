@@ -14,7 +14,7 @@ import { FaqChat } from "./FaqChat";
 import { QuoteForm } from "./QuoteForm";
 import { GuideFilter, ScraperFilter } from "./Filters";
 import { fmtDate, fmtNum } from "@/lib/util";
-import { priceLabel } from "@/lib/site";
+import { priceLabel, unitLabel } from "@/lib/site";
 import type { Link, QA, Section, SiteData } from "@/lib/types";
 
 type P = { s: Section; d: any; site: SiteData; secProps: Record<string, string> };
@@ -77,7 +77,7 @@ function Plain({ secProps, children }: { secProps: Record<string, string>; child
 }
 
 const demoScrapers = (site: SiteData) =>
-  site.scrapers.map(s => ({ slug: s.slug, name: s.name, short_name: s.short_name, cat: s.cat, price: s.price, unit: s.unit, icon_url: s.icon_url, demo: s.demo }));
+  site.scrapers.map(s => ({ slug: s.slug, name: s.name, short_name: s.short_name, cat: s.cat, price: s.price, unit: s.unit, run_on_platform: s.run_on_platform, icon_url: s.icon_url, demo: s.demo }));
 
 const RENDER: Record<string, (p: P) => React.ReactNode> = {
   home_hero: ({ d, secProps }) => <HomeHero d={d} secProps={secProps} />,
@@ -145,7 +145,7 @@ const RENDER: Record<string, (p: P) => React.ReactNode> = {
                   <span className="btn btn-ink btn-sm" style={{ justifySelf: "start" }}>{d.feature_button}</span>
                 </div>
                 <div className="g-feature-side">
-                  <div className="box-head"><Gsym s={fs} /><div><b>{fs?.name}</b>{fs ? <div className="g-meta">{priceLabel(fs)} per 1,000 {fs.unit}</div> : null}</div></div>
+                  <div className="box-head"><Gsym s={fs} /><div><b>{fs?.name}</b>{fs ? <div className="g-meta">{priceLabel(fs)} {unitLabel(fs)}</div> : null}</div></div>
                   <div className="msg"><Lex /><div className="bub"><b>{d.answer_label}</b> {shortAnswer(feat.answer)}</div></div>
                 </div>
               </NextLink>
@@ -173,7 +173,7 @@ const RENDER: Record<string, (p: P) => React.ReactNode> = {
 
   pricing_calc: ({ d, site, secProps }) => (
     <PricingCalc d={d} secProps={secProps}
-      scrapers={site.scrapers.map(s => ({ slug: s.slug, cat: s.cat, price: s.price, calc_label: s.calc_label || s.short_name, compare_label: s.compare_label || s.short_name, calc_tip: s.calc_tip }))} />
+      scrapers={site.scrapers.filter(s => !s.run_on_platform).map(s => ({ slug: s.slug, cat: s.cat, price: s.price, calc_label: s.calc_label || s.short_name, compare_label: s.compare_label || s.short_name, calc_tip: s.calc_tip }))} />
   ),
 
   pipeline: ({ d, secProps }) => (

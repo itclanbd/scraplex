@@ -244,7 +244,7 @@ export const seedScrapers: Scraper[] = scrapersJson.scrapers.map((s, i) => {
     price: parseFloat(s.price.replace("$", "")),
     unit: extra.unit || "results",
     icon_url: `/assets/icons/${s.slug}.webp`,
-    apify_url: "",
+    run_on_platform: false, apify_url: "",
     intro: s.intro,
     facts: s.facts.map(([label, value]) => ({ label, value })),
     field_groups: s.fields.map(([group, fields]) => ({ group, fields })),

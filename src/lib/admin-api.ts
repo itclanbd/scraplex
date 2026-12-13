@@ -102,7 +102,7 @@ export function dbError(e: { message: string; code?: string }) {
 
 const LIST_COLS: Record<string, string> = {
   pages: "id, path, title, status, sort, noindex, updated_at",
-  scrapers: "id, slug, name, status, sort, price, unit, icon_url, cat_name, updated_at",
+  scrapers: "*",
   guides: "id, slug, title, status, date, scraper_slug, read_time, updated_at",
 };
 const ORDER: Record<string, [string, boolean]> = { pages: ["sort", true], scrapers: ["sort", true], guides: ["date", false] };

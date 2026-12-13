@@ -10,7 +10,7 @@ import type { Role } from "../permissions";
    to Supabase Storage from the browser so large files skip the server. */
 
 export type PageSummary = Pick<Page, "id" | "path" | "title" | "status" | "sort" | "noindex" | "updated_at">;
-export type ScraperSummary = Pick<Scraper, "id" | "slug" | "name" | "status" | "sort" | "price" | "unit" | "icon_url" | "cat_name" | "updated_at">;
+export type ScraperSummary = Pick<Scraper, "id" | "slug" | "name" | "status" | "sort" | "price" | "unit" | "icon_url" | "cat_name" | "updated_at" | "run_on_platform">;
 export type GuideSummary = Pick<Guide, "id" | "slug" | "title" | "status" | "date" | "scraper_slug" | "read_time" | "updated_at">;
 export type ProfileFull = Profile & { pending_email: string; last_sign_in_at: string | null; role_name: string; permissions: string[] };
 export type CmsUser = Pick<Profile, "id" | "email" | "full_name" | "avatar_url" | "role"> & { active: boolean; created_at: string; last_sign_in_at: string | null };

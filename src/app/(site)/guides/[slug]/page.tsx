@@ -10,7 +10,7 @@ import { TocSpy } from "@/components/sections/Filters";
 import { CtaBand, FaqList } from "@/components/sections";
 import { getSiteData } from "@/lib/data";
 import { JsonLd, pageMetadata } from "@/lib/seo";
-import { apifyUrl, guideToc, priceLabel, relatedGuides, rewriteGuideLinks, unitLabel } from "@/lib/site";
+import { guideToc, priceLabel, relatedGuides, rewriteGuideLinks, runLink, unitLabel } from "@/lib/site";
 import { fill, fmtDate } from "@/lib/util";
 import type { Link } from "@/lib/types";
 
@@ -53,7 +53,7 @@ export default async function GuidePage({ params }: Props) {
   const cta = fill(g.cta || (s ? T.cta_default : ""), vars);
   const ctaTitle = fill(box.title || (s ? T.cta_title : ""), vars);
   const ctaButtons: Link[] = box.buttons?.length ? box.buttons : s ? [
-    { label: T.cta_run, href: apifyUrl(s, settings), style: "ink", newTab: true },
+    { ...runLink(s, settings, T.cta_run), style: "ink" },
     { label: T.cta_watch, href: `/scrapers/${s.slug}`, style: "plain" },
   ] : [];
   const { html: body, toc: headings } = guideToc(rewriteGuideLinks(g.body, scrapers.map(x => x.slug)).trim(), ["related-guides", "faq"]);
@@ -118,9 +118,9 @@ export default async function GuidePage({ params }: Props) {
             {s ? (
               <div className="box">
                 <div className="box-head"><Gsym s={s} /><div><b>{s.name}</b></div></div>
-                <div className="box-price">{priceLabel(s)}<span>{unitLabel(s)}, {settings.templates.scraper.billed_by}</span></div>
+                <div className="box-price">{priceLabel(s)}<span>{unitLabel(s)}{s.run_on_platform ? "" : `, ${settings.templates.scraper.billed_by}`}</span></div>
                 <NextLink className="btn btn-ink btn-sm" href={`/scrapers/${s.slug}`}>{T.box_demo}</NextLink>
-                <SmartLink className="btn btn-sm" href={apifyUrl(s, settings)} newTab>{T.box_apify}</SmartLink>
+                <SmartLink className="btn btn-sm" href={runLink(s, settings, T.box_apify).href} newTab={runLink(s, settings, T.box_apify).newTab}>{runLink(s, settings, T.box_apify).label}</SmartLink>
               </div>
             ) : null}
             <div className="box hl">

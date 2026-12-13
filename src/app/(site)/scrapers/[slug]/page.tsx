@@ -10,7 +10,7 @@ import { CopyButton } from "@/components/sections/Filters";
 import { CtaBand, FaqList } from "@/components/sections";
 import { getSiteData } from "@/lib/data";
 import { JsonLd, pageMetadata } from "@/lib/seo";
-import { apifyUrl, priceLabel, unitLabel } from "@/lib/site";
+import { apifyUrl, priceLabel, runLink, unitLabel } from "@/lib/site";
 import { fill } from "@/lib/util";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -40,17 +40,20 @@ export default async function ScraperPage({ params }: Props) {
   const s = scrapers.find(x => x.slug === slug);
   if (!s) notFound();
   const T = settings.templates.scraper;
+  const ours = s.run_on_platform;
+  const run = runLink(s, settings, T.apify_label);
   const apify = apifyUrl(s, settings);
   const actor = apify.replace(/^https?:\/\/apify\.com\//, "").replace(/\/+$/, "");
   const py = `from apify_client import ApifyClient\n\nclient = ApifyClient("YOUR_APIFY_TOKEN")\n\nrun = client.actor("${actor}").call(run_input=${s.run_input})\n\nfor item in client.dataset(run["defaultDatasetId"]).iterate_items():\n    print(item)`;
-  const faqItems = [...s.faq, ...settings.general_faq.slice(0, Math.max(0, Number(T.general_faq_count) || 0))];
+  // The site-wide questions are about Apify, so platform scrapers show only their own.
+  const faqItems = [...s.faq, ...(ours ? [] : settings.general_faq.slice(0, Math.max(0, Number(T.general_faq_count) || 0)))];
   const myGuides = guides.filter(g => g.scraper_slug === s.slug);
   const related = s.related.map(r => scrapers.find(x => x.slug === r)).filter(Boolean).slice(0, 2) as typeof scrapers;
   const vars = { name: s.short_name || s.name };
 
   const jsonld = [
     { "@context": "https://schema.org", "@type": "SoftwareApplication", name: s.name, applicationCategory: "BusinessApplication", operatingSystem: "Web",
-      description: s.intro, offers: { "@type": "Offer", price: Number(s.price).toFixed(2), priceCurrency: "USD" }, publisher: { "@type": "Organization", name: settings.org_name } },
+      description: s.intro, ...(ours ? {} : { offers: { "@type": "Offer", price: Number(s.price).toFixed(2), priceCurrency: "USD" } }), publisher: { "@type": "Organization", name: settings.org_name } },
     ...(faqItems.length ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqItems.map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }] : []),
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Scrapers", item: "/scrapers" },
@@ -72,7 +75,7 @@ export default async function ScraperPage({ params }: Props) {
                 <p className="lede">{s.intro}</p>
                 <div className="btn-row">
                   <a className="btn btn-mark" href="#demo">{T.watch_label}</a>
-                  <SmartLink className="btn btn-ink" href={apify} newTab>{T.apify_label}</SmartLink>
+                  <SmartLink className="btn btn-ink" href={run.href} newTab={run.newTab}>{run.label}</SmartLink>
                   <SmartLink className="btn" href={T.custom_href}>{T.custom_label}</SmartLink>
                 </div>
               </div>
@@ -88,7 +91,7 @@ export default async function ScraperPage({ params }: Props) {
               <h2>{fill(T.demo_title, vars)}</h2>
               <p className="lede">{T.demo_lede}</p>
             </div>
-            <DemoConsole scrapers={[{ slug: s.slug, name: s.name, short_name: s.short_name, cat: s.cat, price: s.price, unit: s.unit, icon_url: s.icon_url, demo: s.demo }]} loop />
+            <DemoConsole scrapers={[{ slug: s.slug, name: s.name, short_name: s.short_name, cat: s.cat, price: s.price, unit: s.unit, run_on_platform: s.run_on_platform, icon_url: s.icon_url, demo: s.demo }]} loop />
             <p className="picker-note" style={{ marginTop: 12 }}>{T.demo_note}</p>
           </div>
         </section>
@@ -103,16 +106,18 @@ export default async function ScraperPage({ params }: Props) {
         </section>
 
         <section className="section">
-          <div className="wrap sp-split">
+          <div className={"wrap" + (ours ? "" : " sp-split")}>
             <div>
               <div className="section-head"><span className="eyebrow">{T.input_eyebrow}</span><h2>{T.input_title}</h2></div>
               <div className="itable"><table><thead><tr><th>{T.input_col_option}</th><th>{T.input_col_desc}</th></tr></thead>
                 <tbody>{s.inputs.map((x, i) => <tr key={i}><td><code>{x.option}</code></td><td>{x.description}</td></tr>)}</tbody></table></div>
             </div>
-            <div>
-              <div className="section-head"><span className="eyebrow">{T.dev_eyebrow}</span><h2>{T.dev_title}</h2><p className="lede">{T.dev_lede}</p></div>
-              <div className="code code-copy"><CopyButton text={py} /><pre>{py}</pre></div>
-            </div>
+            {ours ? null : (
+              <div>
+                <div className="section-head"><span className="eyebrow">{T.dev_eyebrow}</span><h2>{T.dev_title}</h2><p className="lede">{T.dev_lede}</p></div>
+                <div className="code code-copy"><CopyButton text={py} /><pre>{py}</pre></div>
+              </div>
+            )}
           </div>
         </section>
 
@@ -132,8 +137,8 @@ export default async function ScraperPage({ params }: Props) {
                 {myGuides.length ? <><span className="c-label">{T.guides_label}{myGuides.length > 1 ? "s" : ""}</span>{myGuides.map(g => <GuideCard key={g.slug} g={g} s={s} />)}</> : null}
                 <div className="box">
                   <div className="box-head"><Gsym s={s} /><div><b>{s.short_name}</b></div></div>
-                  <div className="box-price">{priceLabel(s)}<span>{unitLabel(s)}, {T.billed_by}</span></div>
-                  <SmartLink className="btn btn-ink btn-sm" href={apify} newTab>{T.apify_label}</SmartLink>
+                  <div className="box-price">{priceLabel(s)}<span>{unitLabel(s)}{ours ? "" : `, ${T.billed_by}`}</span></div>
+                  <SmartLink className="btn btn-ink btn-sm" href={run.href} newTab={run.newTab}>{run.label}</SmartLink>
                 </div>
               </aside>
             </div>

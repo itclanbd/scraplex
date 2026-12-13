@@ -6,15 +6,17 @@ import { useEffect, useRef, useState } from "react";
 import { Lex } from "../site/Lex";
 import { Img } from "../site/Img";
 import { reduceMotion, say, sleep } from "@/lib/lex";
+import { priceLabel, unitLabel } from "@/lib/site";
 import { esc, fmtNum } from "@/lib/util";
 import type { DemoData } from "@/lib/types";
 
 export interface DemoScraper {
-  slug: string; name: string; short_name: string; cat: string; price: number; unit: string; icon_url: string; demo: DemoData;
+  slug: string; name: string; short_name: string; cat: string; price: number; unit: string; run_on_platform: boolean; icon_url: string; demo: DemoData;
 }
 
 const CANCEL = Symbol("cancel");
-const priceLabel = (s: DemoScraper) => "$" + Number(s.price).toFixed(2);
+/* Apify charges per result; a platform run costs its credits once. */
+const costAt = (s: DemoScraper, n: number) => (s.run_on_platform ? (n ? priceLabel(s) : "0 credits") : "$" + (n * s.price / 1000).toFixed(3));
 const total = (s: DemoScraper) => s.demo.log.length ? s.demo.log[s.demo.log.length - 1].count : 0;
 const rel = (el: Element, box: Element) => { const a = el.getBoundingClientRect(), b = box.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height }; };
 
@@ -93,7 +95,7 @@ export function DemoConsole({ scrapers, initialSlug, picker, autoAdvance = false
       C.title.textContent = "scraplex / " + s.slug;
       C.inputs.innerHTML = H.inputs(s, false);
       C.log.innerHTML = ""; C.bar.style.transition = "none"; C.bar.style.width = "0"; void C.bar.offsetWidth; C.bar.style.transition = "";
-      C.rows.textContent = "0"; C.cost.textContent = "$0.000";
+      C.rows.textContent = "0"; C.cost.textContent = costAt(s, 0);
       C.thead.innerHTML = H.thead(s); C.tbody.innerHTML = ""; C.toast.classList.remove("on"); C.lex.classList.remove("working");
       qa("[data-x]").forEach(b => b.classList.remove("pressed"));
     }
@@ -102,7 +104,7 @@ export function DemoConsole({ scrapers, initialSlug, picker, autoAdvance = false
       C.inputs.innerHTML = H.inputs(s, true);
       C.log.innerHTML = H.log(s);
       const n = total(s);
-      C.bar.style.width = "100%"; C.rows.textContent = fmtNum(n); C.cost.textContent = "$" + (n * s.price / 1000).toFixed(3);
+      C.bar.style.width = "100%"; C.rows.textContent = fmtNum(n); C.cost.textContent = costAt(s, n);
       C.tbody.innerHTML = H.rows(s);
       setStep(4); setStatus("Done", "done");
       C.narr.textContent = s.demo.result;
@@ -140,7 +142,8 @@ export function DemoConsole({ scrapers, initialSlug, picker, autoAdvance = false
           C.bar.style.width = ((k + 1) / s.demo.log.length * 100) + "%";
           if (count !== prev) {
             countTo(C.rows, prev, count, 420, fmtNum);
-            countTo(C.cost, prev * s.price / 1000, count * s.price / 1000, 420, v => "$" + v.toFixed(3));
+            if (s.run_on_platform) C.cost.textContent = costAt(s, count);
+            else countTo(C.cost, prev * s.price / 1000, count * s.price / 1000, 420, v => "$" + v.toFixed(3));
             prev = count;
           }
           await wait(560, t);
@@ -154,7 +157,7 @@ export function DemoConsole({ scrapers, initialSlug, picker, autoAdvance = false
         }
         await wait(900, t);
         setStep(3);
-        say(C.narr, "Step 4, export. CSV, Excel, JSON, Google Sheets, or the Apify API.");
+        say(C.narr, s.run_on_platform ? "Step 4, export. Download it as CSV or JSON." : "Step 4, export. CSV, Excel, JSON, Google Sheets, or the Apify API.");
         await moveTo(C.csv, t); await click(C.csv, t);
         C.toast.textContent = "dataset.csv · " + fmtNum(n) + " rows ready"; C.toast.classList.add("on");
         await wait(900, t); setStep(4);
@@ -192,6 +195,7 @@ export function DemoConsole({ scrapers, initialSlug, picker, autoAdvance = false
 
   if (!S.length) return null;
   const s0 = S[first], n0 = total(s0);
+  const sc = S[cur] || s0;
   const consoleEl = (
     <div className="console" ref={conRef}>
       <div className="c-bar">
@@ -214,7 +218,7 @@ export function DemoConsole({ scrapers, initialSlug, picker, autoAdvance = false
           <div className="prog"><i data-r="bar" style={{ width: "100%" }}></i></div>
           <div className="counters">
             <div className="counter"><span>results</span><b data-r="rows">{fmtNum(n0)}</b></div>
-            <div className="counter"><span>cost so far</span><b data-r="cost">${(n0 * s0.price / 1000).toFixed(3)}</b></div>
+            <div className="counter"><span>cost so far</span><b data-r="cost">{costAt(s0, n0)}</b></div>
           </div>
         </div>
       </div>
@@ -224,9 +228,9 @@ export function DemoConsole({ scrapers, initialSlug, picker, autoAdvance = false
       </div>
       <div className="c-export">
         <button type="button" tabIndex={-1} data-x="csv" data-r="csv">CSV</button>
-        <button type="button" tabIndex={-1} data-x="xlsx">Excel</button>
+        <button type="button" tabIndex={-1} data-x="xlsx" hidden={sc.run_on_platform}>Excel</button>
         <button type="button" tabIndex={-1} data-x="json">JSON</button>
-        <button type="button" tabIndex={-1} data-x="sheets">Google Sheets</button>
+        <button type="button" tabIndex={-1} data-x="sheets" hidden={sc.run_on_platform}>Google Sheets</button>
         <span className="toast" data-r="toast"></span>
       </div>
       <div className="c-narr">
@@ -242,7 +246,6 @@ export function DemoConsole({ scrapers, initialSlug, picker, autoAdvance = false
   );
 
   if (!picker) return consoleEl;
-  const sc = S[cur];
   return (
     <div className="studio">
       <div className="picker" role="group" aria-label="Choose a scraper to demo">
@@ -250,7 +253,7 @@ export function DemoConsole({ scrapers, initialSlug, picker, autoAdvance = false
           {S.map((s, i) => (
             <button key={s.slug} className="pick" type="button" aria-pressed={i === cur} onClick={() => api.current?.select(i, true)}>
               <span className={`sym icon cat-${s.cat}`}><Img src={s.icon_url} alt="" width={46} height={46} /></span>
-              <span><b>{s.short_name}</b><small>{priceLabel(s)} / 1,000 {s.unit}</small></span>
+              <span><b>{s.short_name}</b><small>{priceLabel(s)} {unitLabel(s)}</small></span>
             </button>
           ))}
         </div>
