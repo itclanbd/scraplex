@@ -1,14 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ApiError, createApiClient } from "../src/lib/scraplex-api/client";
+import { signInCustomer } from "../src/lib/scraplex-api/customer";
 import { operationByKey } from "../src/lib/scraplex-api/operations";
 
 type Reply = Response | Error;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 function fake(replies: Reply[]) {
-  const calls: { url: string; auth: string }[] = [];
+  const calls: { url: string; auth: string; body: string }[] = [];
   const f = (async (url: string, init: RequestInit) => {
-    calls.push({ url, auth: String((init.headers as Record<string, string>).authorization || "") });
+    calls.push({ url, auth: String((init.headers as Record<string, string>).authorization || ""), body: String(init.body || "") });
     const r = replies.shift();
     if (!r) throw new Error("unexpected call");
     if (r instanceof Error) throw r;
@@ -77,4 +78,35 @@ test("operation input is validated and priced by units", () => {
   assert.ok("error" in c.parse({ country: "th", category_id: "1", pages: 1 }));
   assert.deepEqual(s.parse({ country_code: "sg", l1_cat_id: "1", l2_cat_id: 2, l3_cat_id: 3 }), { body: { country_code: "sg", l1_cat_id: 1, l2_cat_id: 2, l3_cat_id: 3 }, units: 1 });
   assert.ok("error" in s.parse({ country_code: "sg", l1_cat_id: "", l2_cat_id: 2, l3_cat_id: 3 }));
+});
+
+const customer = (replies: Reply[]) => {
+  const { f, calls } = fake(replies);
+  return { calls, sign: () => signInCustomer({ baseUrl: "http://api.test", password: "secret-pass", fetch: f, sleep: async () => {} }, "0a1b2c3d-0000-4000-8000-000000000000", "cara@shop.test") };
+};
+
+test("a customer without an API account gets one, then calls with it", async () => {
+  const { sign, calls } = customer([json({ detail: "Invalid" }, 401), token("new"), json({ ok: 1 })]);
+  assert.deepEqual(await (await sign()).post("/x", {}), { ok: 1 });
+  assert.deepEqual(calls.map(c => c.url.replace("http://api.test", "")), ["/auth/login", "/auth/register", "/x"]);
+  assert.equal(calls[2].auth, "Bearer new");
+});
+
+test("a customer who already has one just signs in", async () => {
+  const { sign, calls } = customer([token("t")]);
+  await sign();
+  assert.equal(calls.length, 1);
+});
+
+test("an address someone else registered gets an alias instead", async () => {
+  const { sign, calls } = customer([json({}, 401), json({ detail: "exists" }, 400), json({}, 401), token("alias")]);
+  await sign();
+  assert.equal(calls.length, 4);
+  assert.match(calls[3].body, /cara\+scx-0a1b2c3d@shop\.test/);
+});
+
+test("an API outage doesn't try to register", async () => {
+  const { sign, calls } = customer([json({}, 500)]);
+  await assert.rejects(sign(), kind("upstream"));
+  assert.equal(calls.length, 1);
 });

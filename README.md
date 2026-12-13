@@ -64,7 +64,7 @@ Customers sign up at `/signup` and use `/account`: balance, plans, the three Sho
 
 ### Set it up
 1. Run `supabase/migrations/0007_credits.sql`, then turn sign-ups on (see *Connect Supabase*, step 3).
-2. Register one service account on **each** API (`POST /auth/register` with `{"email","password"}`), using the same email and password.
+2. Run `supabase/migrations/0011_api_accounts.sql`. Each customer then gets their own account on both APIs (on email confirmation, or at their first lookup). For the CMS **API** screen, also register one service account on **each** API (`POST /auth/register` with `{"email","password"}`), using the same email and password.
 3. Set on the server (`.env.local`, and Vercel): `SCRAPLEX_PRODUCT_API_URL`, `SCRAPLEX_SELLER_API_URL`, `SCRAPLEX_API_EMAIL`, `SCRAPLEX_API_PASSWORD`. `SUPABASE_SERVICE_ROLE_KEY` is required.
 4. In the CMS: **Billing → Plans**, add your plans and the "How customers pay" text; **Billing → Prices**, check the credits per operation; **API**, check both show *Active*.
 

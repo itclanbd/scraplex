@@ -1,4 +1,4 @@
-/* HTTP client for one Scraplex API: signs in with a service account, keeps the token,
+/* HTTP client for one Scraplex API: signs in with an account (registering it first if asked to), keeps the token,
    applies timeouts and retries, and reports failures as ApiError. Knows nothing about credits. */
 
 export type ApiErrorKind = "config" | "auth" | "timeout" | "network" | "upstream" | "invalid";
@@ -10,6 +10,8 @@ export class ApiError extends Error {
 export interface ApiClientOptions {
   baseUrl: string; email: string; password: string;
   fetch?: typeof fetch; sleep?: (ms: number) => Promise<unknown>;
+  /** Create the account when signing in is refused. */
+  register?: boolean;
 }
 
 const ATTEMPTS = 3, RETRY_STATUS = new Set([502, 503, 504]);
@@ -34,11 +36,17 @@ export function createApiClient(o: ApiClientOptions) {
     }
   }
 
-  async function login() {
-    const res = await send("/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: o.email, password: o.password }) }, 15_000);
+  async function auth(path: "/auth/login" | "/auth/register") {
+    const res = await send(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: o.email, password: o.password }) }, 15_000);
     const body = await res.json().catch(() => null);
-    if (!res.ok || !body?.access_token) throw new ApiError("auth", "Scraplex couldn't sign in to the API.", res.status);
-    return String(body.access_token);
+    if (res.status >= 500) throw new ApiError("upstream", `The API failed (${res.status}).`, res.status);
+    return { token: res.ok && body?.access_token ? String(body.access_token) : "", status: res.status };
+  }
+  async function login() {
+    let r = await auth("/auth/login");
+    if (!r.token && o.register) r = await auth("/auth/register");
+    if (!r.token) throw new ApiError("auth", "Scraplex couldn't sign in to the API.", r.status);
+    return r.token;
   }
   const getToken = () => (token ||= login().catch(e => { token = null; throw e; }));
 
@@ -66,6 +74,11 @@ export function createApiClient(o: ApiClientOptions) {
   }
 
   return {
+    /** Signs in now, so a problem shows before anything else is sent. */
+    async signIn(): Promise<void> {
+      if (!base || !o.email || !o.password) throw new ApiError("config", "The API connection isn't configured on the server.");
+      await getToken();
+    },
     get: <T = unknown>(path: string, timeoutMs?: number) => request<T>("GET", path, undefined, timeoutMs),
     post: <T = unknown>(path: string, body: unknown, timeoutMs?: number) => request<T>("POST", path, body, timeoutMs),
     /** /health needs no sign-in. */

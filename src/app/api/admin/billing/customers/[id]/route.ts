@@ -1,6 +1,8 @@
 import { body, isUuid } from "@/lib/account";
 import { fail, json } from "@/lib/admin-api";
 import { billingRoute, must } from "@/lib/billing/admin";
+import { createApiAccounts } from "@/lib/scraplex-api/accounts";
+import { after } from "next/server";
 
 const FOREVER = "876000h"; // about 100 years
 
@@ -40,8 +42,10 @@ export const PUT = billingRoute("billing.manage", async ({ req, db, params, ctx 
   }
   // For people whose confirmation email never arrived. One way only.
   if (b.verify_email === true) {
-    const { error } = await db.auth.admin.updateUserById(id, { email_confirm: true });
+    const { data, error } = await db.auth.admin.updateUserById(id, { email_confirm: true });
     if (error) return fail(error.message);
+    const email = data.user?.email;
+    if (email) after(() => createApiAccounts(id, email));
   }
   if (Object.keys(update).length) must(await db.from("profiles").update(update).eq("id", id));
   return json({ ok: true });
