@@ -5,7 +5,7 @@ import { slugify } from "./util";
 type Priced = Pick<Scraper, "price" | "run_on_platform">;
 /** Platform scrapers are paid in credits; Apify ones in dollars per 1,000 results. */
 export const priceLabel = (s: Priced) => s.run_on_platform
-  ? `${Number(s.price)} credit${Number(s.price) === 1 ? "" : "s"}` : "$" + Number(s.price).toFixed(2);
+  ? `${Number(s.price)} credit${Number(s.price) <= 1 ? "" : "s"}` : "$" + Number(s.price).toFixed(2);
 export const unitLabel = (s: Pick<Scraper, "unit" | "run_on_platform">) => (s.run_on_platform ? `per ${s.unit}` : `per 1,000 ${s.unit}`);
 export const apifyUrl = (s: Pick<Scraper, "slug" | "apify_url">, settings: Settings) => s.apify_url || settings.apify_base + s.slug;
 

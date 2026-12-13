@@ -128,7 +128,7 @@ function PriceRow({ op }: { op: OperationPrice }) {
   return (
     <tr>
       <td>{op.label}</td>
-      <td><input className="f-in a-num" type="number" min={0} step={1} aria-label={`Credits for ${op.label}`} value={cost} disabled={!manage} onChange={e => setCost(e.target.value)} /></td>
+      <td><input className="f-in a-num" type="number" min={0} step={0.1} aria-label={`Credits for ${op.label}`} value={cost} disabled={!manage} onChange={e => setCost(e.target.value)} /></td>
       <td><label className="f-check"><input type="checkbox" checked={enabled} disabled={!manage} onChange={e => setEnabled(e.target.checked)} /> On</label></td>
       <td className="a-right">{manage ? <button className="a-btn sm" disabled={!dirty || busy || cost === ""} onClick={() => send("PUT", `operations/${op.key}`, { cost_per_unit: Number(cost), enabled })}>Save</button> : null}</td>
     </tr>

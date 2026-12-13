@@ -17,12 +17,16 @@ const fails = (q: string, re: RegExp) => assert.rejects(sql(q), (e: any) => re.t
 /** Runs a query as a signed-in user, the way Supabase would. */
 const as = (id: string, q: string) => `set role authenticated; set request.jwt.claims = '{"sub":"${id}"}'; ${q}`;
 
-let plan = "";
+let plan = "", prices = "";
 const bin = () => execFileSync("bash", ["-c", "ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1"]).toString().trim();
 
 before(async () => {
   execFileSync(join(__dirname, "cluster.sh"), [dir, PORT], { stdio: "inherit" });
   plan = await sql("insert into plans (name, price, credits, active) values ('Starter', 10, 1000, true) returning id");
+  prices = await sql("select string_agg(key || '=' || cost_per_unit, ',' order by key) from api_operations");
+  // The older tests below count in whole credits.
+  await sql("update api_operations set cost_per_unit = 1 where key = 'shopee_product'");
+  await sql("update api_operations set cost_per_unit = 5 where key = 'shopee_category_top'");
 });
 after(() => { execFileSync(join(bin(), "pg_ctl"), ["-D", join(dir, "data"), "stop", "-m", "immediate"]); rmSync(dir, { recursive: true, force: true }); });
 
@@ -69,7 +73,7 @@ test("credits carry over after expiry: 1000, use 600, buy again = 1400", async (
   await confirm(await pay(u));
   assert.equal(await balance(u), 1400);
   assert.equal(await sql(`select string_agg(status, ',' order by created_at) from subscriptions where user_id = '${u}'`), "expired,active");
-  assert.equal(await sql(`select purchased || ' ' || consumed from credit_accounts where user_id = '${u}'`), "2000 600");
+  assert.equal(await sql(`select purchased || ' ' || consumed from credit_accounts where user_id = '${u}'`), "2000.0 600.0");
 });
 
 test("renewing early extends the end date", async () => {
@@ -106,7 +110,7 @@ test("a failed call is refunded once", async () => {
   assert.equal(await balance(u), 0);
   await finish(usage.id, false); await finish(usage.id, false); await finish(usage.id, true);
   assert.equal(await balance(u), 10);
-  assert.equal(await sql(`select consumed from credit_accounts where user_id = '${u}'`), "0");
+  assert.equal(await sql(`select consumed from credit_accounts where user_id = '${u}'`), "0.0");
 });
 
 test("a call that never finished is refunded", async () => {
@@ -147,7 +151,7 @@ test("the ledger can't be edited", async () => {
 test("customers see only their own rows and can't change money", async () => {
   const a = await customer(), b = await customer();
   await grant(a, 5); await grant(b, 9);
-  assert.equal(await sql(as(a, "select string_agg(balance::text, ',') from credit_accounts")), "5");
+  assert.equal(await sql(as(a, "select string_agg(balance::text, ',') from credit_accounts")), "5.0");
   await fails(as(a, "update credit_accounts set balance = 1000000"), /permission denied/);
   await fails(as(a, `select adjust_credits('${a}', 100, 'free money', null, 'k-00000002')`), /permission denied/);
   await fails(as(a, `select post_credits('${a}', 'purchase', 100, 'x')`), /permission denied/);
@@ -171,5 +175,27 @@ test("repeating an admin activation, with or without credits, adds one period", 
     await activate(); await activate();
     assert.equal(await sql(`select ends_at < now() + interval '40 days' from subscriptions where user_id = '${u}'`), "t");
     assert.equal(await balance(u), grantCredits ? 1000 : 0);
+  }
+});
+
+test("1 credit covers 10 products: a lookup is 0.1 and a 60-product page is 6", () => {
+  assert.equal(prices, "shopee_category_top=6.0,shopee_product=0.1,shopee_seller_top=2.0");
+});
+
+test("tenths of a credit add up exactly and are refunded exactly", async () => {
+  const u = await customer();
+  await grant(u, 1);
+  await sql("update api_operations set cost_per_unit = 0.1 where key = 'shopee_product'");
+  try {
+    const failed = await start(u);
+    assert.equal(failed.balance, 0.9);
+    assert.equal((await finish(failed.usage.id, false)).balance, 1);
+    for (let i = 0; i < 10; i++) await finish((await start(u)).usage.id, true);
+    assert.equal(await balance(u), 0);
+    await assert.rejects(start(u), (e: any) => /insufficient_credits/.test(e.stderr));
+    await grant(u, 0.5);
+    assert.equal(await balance(u), 0.5);
+  } finally {
+    await sql("update api_operations set cost_per_unit = 1 where key = 'shopee_product'");
   }
 });

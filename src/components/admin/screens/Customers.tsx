@@ -5,7 +5,7 @@ import { Card, Empty, Header, Status, timeAgo } from "../ui";
 import { useCan } from "../perms";
 import { Load, useSend } from "./billing-bits";
 import { PaymentTable, SubscriptionTable, TxTable, UsageTable } from "./BillingTables";
-import { day, type Account, type Payment, type Plan, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
+import { day, tenths, type Account, type Payment, type Plan, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
 
 interface Row { id: string; email: string; full_name: string; active: boolean; created_at: string; balance: number; email_verified: boolean | null }
 interface Detail {
@@ -104,14 +104,14 @@ function CreditForm({ id }: { id: string }) {
   const requestKey = useRequestKey();
   const [send, busy] = useSend();
   const submit = async (sign: 1 | -1) => {
-    const n = sign * Math.abs(Math.trunc(Number(amount)));
+    const n = sign * Math.abs(tenths(Number(amount)));
     if (await send("POST", `customers/${id}/credits`, { amount: n, reason, request_key: requestKey.for([n, reason]) }, n > 0 ? "Credits added." : "Credits removed.")) { setAmount(""); setReason(""); requestKey.done(); }
   };
-  const ready = !busy && Math.trunc(Number(amount)) > 0 && reason.trim().length >= 3;
+  const ready = !busy && tenths(Number(amount)) > 0 && reason.trim().length >= 3;
   return (
     <Card title="Add or remove credits">
       <form className="f-grid" onSubmit={e => e.preventDefault()}>
-        <label className="f-row"><span className="f-label">Credits</span><input className="f-in" type="number" min={1} step={1} value={amount} onChange={e => setAmount(e.target.value)} /></label>
+        <label className="f-row"><span className="f-label">Credits</span><input className="f-in" type="number" min={0.1} step={0.1} value={amount} onChange={e => setAmount(e.target.value)} /></label>
         <label className="f-row"><span className="f-label">Reason</span><input className="f-in" maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
         <div className="a-actions wide">
           <button type="button" className="a-btn primary" disabled={!ready} onClick={() => submit(1)}>Add</button>

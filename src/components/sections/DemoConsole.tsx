@@ -15,8 +15,10 @@ export interface DemoScraper {
 }
 
 const CANCEL = Symbol("cancel");
-/* Apify charges per result; a platform run costs its credits once. */
-const costAt = (s: DemoScraper, n: number) => (s.run_on_platform ? (n ? priceLabel(s) : "0 credits") : "$" + (n * s.price / 1000).toFixed(3));
+/* Both charge by the number of results: Apify in dollars, a platform run in credits. */
+const costAt = (s: DemoScraper, n: number) => (s.run_on_platform
+  // "10 products" means the price buys ten of them.
+  ? (n ? priceLabel({ ...s, price: Math.round(n * s.price * 10 / (parseInt(s.unit, 10) || 1)) / 10 }) : "0 credits") : "$" + (n * s.price / 1000).toFixed(3));
 const total = (s: DemoScraper) => s.demo.log.length ? s.demo.log[s.demo.log.length - 1].count : 0;
 const rel = (el: Element, box: Element) => { const a = el.getBoundingClientRect(), b = box.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height }; };
 

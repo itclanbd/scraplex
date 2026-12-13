@@ -6,7 +6,7 @@ import { Card, Empty } from "../admin/ui";
 import { send } from "./api";
 import { ResultView } from "./ResultView";
 import { COUNTRY_LABELS, OPERATIONS } from "@/lib/scraplex-api/operations";
-import type { OperationPrice, Usage } from "@/lib/billing/types";
+import { tenths, type OperationPrice, type Usage } from "@/lib/billing/types";
 
 export function RunPanel({ prices, balance: initial }: { prices: OperationPrice[]; balance: number }) {
   const ops = OPERATIONS.filter(o => prices.some(p => p.key === o.key && p.enabled));
@@ -24,7 +24,7 @@ export function RunPanel({ prices, balance: initial }: { prices: OperationPrice[
   const parsed = op.parse(input);
   const price = prices.find(p => p.key === key)!.cost_per_unit;
   const units = "units" in parsed ? parsed.units : Math.max(1, Math.trunc(Number(input.pages)) || 1);
-  const cost = price * units;
+  const cost = tenths(price * units);
   const set = (name: string, v: string) => setValues({ ...values, [key]: { ...input, [name]: v } });
 
   async function run(e: React.FormEvent) {
