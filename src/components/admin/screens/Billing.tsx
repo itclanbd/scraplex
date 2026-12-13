@@ -1,17 +1,20 @@
 "use client";
 import { useState } from "react";
 import { Card, Empty, Header, Modal, Status } from "../ui";
-import { useCan } from "../perms";
+import { useCan, usePerms } from "../perms";
+import { StripeSettings } from "./Stripe";
+import { isAdminPerms } from "@/lib/permissions";
 import { Load, useSend, type Owned } from "./billing-bits";
 import { PaymentTable, SubscriptionTable, TxTable, UsageTable } from "./BillingTables";
 import { money, type OperationPrice, type Payment, type Plan, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
 
 interface Overview { customers: number; pending_payments: number; active_subscriptions: number; credits_outstanding: number; calls_24h: number; failures_24h: number; payment_instructions: string }
-const TABS = ["Payments", "Subscriptions", "Plans", "Credit history", "Prices"] as const;
+const TABS = ["Payments", "Subscriptions", "Plans", "Credit history", "Prices", "Stripe"] as const;
 
 export function BillingScreen() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Payments");
   const [status, setStatus] = useState("pending");
+  const admin = isAdminPerms(usePerms());
   return (
     <>
       <Header title="Billing" sub="Payments, subscriptions, plans and credit prices." />
@@ -23,7 +26,7 @@ export function BillingScreen() {
           <div className="a-stat"><b>{Number(o.credits_outstanding).toLocaleString("en")}</b><span>unspent credits</span></div>
         </div>
       )}</Load>
-      <div className="a-tabs" role="tablist">{TABS.map(t => <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div className="a-tabs" role="tablist">{TABS.filter(t => t !== "Stripe" || admin).map(t => <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => setTab(t)}>{t}</button>)}</div>
       {tab === "Payments" ? (
         <Card actions={<select className="f-in a-status-sel" aria-label="Status" value={status} onChange={e => setStatus(e.target.value)}>
           <option value="pending">Waiting for review</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option><option value="">All</option>
@@ -33,6 +36,7 @@ export function BillingScreen() {
       ) : tab === "Subscriptions" ? <Card><Load<(Subscription & Owned)[]> path="subscriptions">{list => <SubscriptionTable list={list} />}</Load></Card>
         : tab === "Plans" ? <Plans />
         : tab === "Credit history" ? <Card><Load<(Transaction & Owned)[]> path="transactions">{list => <TxTable list={list} />}</Load></Card>
+        : tab === "Stripe" ? <StripeSettings />
         : <Prices />}
     </>
   );

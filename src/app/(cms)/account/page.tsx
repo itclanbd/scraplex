@@ -3,11 +3,15 @@ import { ActionButton } from "@/components/account/Actions";
 import { Card, Empty, Header } from "@/components/admin/ui";
 import { pageAccount, rows } from "@/lib/billing/account-data";
 import { rpc } from "@/lib/billing/service";
+import { fulfilReturn } from "@/lib/billing/stripe-server";
 import { TX_LABELS, day, money, stamp, subState, type Account, type Payment, type Subscription, type Transaction } from "@/lib/billing/types";
 import { operationByKey } from "@/lib/scraplex-api/operations";
 
-export default async function Dashboard() {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
   const { supabase, userId, name } = await pageAccount();
+  // Back from Stripe: credit it now, before the balance below is read.
+  const session = (await searchParams).session_id;
+  const paid = session ? await fulfilReturn(session, userId) : false;
   const mine = (t: string) => supabase.from(t).select("*").eq("user_id", userId);
   const [account, subs, tx, pending, stats] = await Promise.all([
     mine("credit_accounts").then(r => rows<Account>(r)[0]),
@@ -20,6 +24,7 @@ export default async function Dashboard() {
   return (
     <>
       <Header title={`Hello${name ? ", " + name.split(" ")[0] : ""}`} sub="Your credits stay in your account even after a plan ends." actions={<NextLink className="a-btn primary" href="/account/run">Run a scraper</NextLink>} />
+      {session ? <p className={paid ? "a-ok" : "a-warn"}>{paid ? "Payment received. Your credits have been added." : "Your payment is being checked. Credits appear here as soon as Stripe confirms it."}</p> : null}
       <div className="a-stats">
         <div className="a-stat hot"><b>{(account?.balance || 0).toLocaleString("en")}</b><span>credits available</span></div>
         <div className="a-stat"><b>{(account?.purchased || 0).toLocaleString("en")}</b><span>credits bought</span></div>

@@ -70,11 +70,19 @@ Customers sign up at `/signup` and use `/account`: balance, plans, the three Sho
 
 ### How it behaves
 - Credits belong to the user and never expire. Each purchase adds to the balance.
-- Payments are manual: the customer pays you outside the site and submits the reference; **Confirm** in Billing adds the credits once. A payment gateway can call `confirm_payment()` from a verified webhook later.
+- Without Stripe, payments are manual: the customer pays you outside the site and submits the reference; **Confirm** in Billing adds the credits once.
+- With Stripe on, customers pay by card (see below). The manual way stays available beside it while the "How customers pay" text is filled in.
 - Buying the current plan again moves its end date forward. A different plan replaces it and starts a new period. Nothing renews by itself. An ending or cancelled subscription doesn't touch credits.
 - Credits are taken before an API call and returned if it fails or finds nothing. A call that never finishes is refunded after 15 minutes. Each customer can make 20 calls a minute.
 - A category lookup can take up to 5 minutes; check that your Vercel plan allows functions that long.
 - Balances only change through the database functions in `0007_credits.sql`, and every change is a row in `credit_transactions`, which can't be edited. Accounts with history can be suspended but not deleted.
+
+### Card payments with Stripe (optional)
+1. Run `supabase/migrations/0009_decimal_credits.sql` and then `0010_stripe.sql`.
+2. In Stripe, add a webhook endpoint `https://<your site>/api/stripe/webhook` with the events `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+3. In the CMS, as an administrator: **Billing → Stripe**, paste the secret key and the webhook signing secret, and turn card payments on. Try it with test keys first.
+
+Each payment buys one period; nothing is charged automatically. A refund made in Stripe doesn't remove credits, so remove them on the customer's page.
 
 ### Tests
 `npm test` (API client and charging flow) and `npm run test:db` (money rules; needs local PostgreSQL binaries, set `PG_BIN` if they aren't in `/usr/lib/postgresql`).

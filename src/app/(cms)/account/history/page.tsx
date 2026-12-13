@@ -44,7 +44,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
         {!payments.length ? <Empty>No payments yet.</Empty> : (
           <table className="a-table">
             <thead><tr><th>When</th><th>Plan</th><th>Amount</th><th>Reference</th><th>Status</th></tr></thead>
-            <tbody>{payments.map(p => <tr key={p.id}><td>{stamp(p.created_at)}</td><td>{p.plan_name}<div className="a-muted">{p.credits} credits</div></td><td>{money(p.amount, p.currency)}</td><td>{p.reference}</td>
+            <tbody>{payments.map(p => <tr key={p.id}><td>{stamp(p.created_at)}</td><td>{p.plan_name}<div className="a-muted">{p.credits} credits</div></td><td>{money(p.amount, p.currency)}</td><td>{p.provider === "stripe" ? "Card (Stripe)" : p.reference}</td>
               <td><Status value={p.status} />{p.review_note ? <div className="a-muted">{p.review_note}</div> : null}</td></tr>)}</tbody>
           </table>
         )}

@@ -23,7 +23,7 @@ export function PaymentTable({ list }: { list: (Payment & Partial<Owned>)[] }) {
           {all ? <Who r={p} /> : null}
           <td>{p.plan_name}<div className="a-muted">{p.credits} credits · {stamp(p.created_at)}</div></td>
           <td>{money(p.amount, p.currency)}</td>
-          <td>{p.reference}{p.note ? <div className="a-muted">{p.note}</div> : null}</td>
+          <td>{p.provider === "stripe" ? <span title={p.reference}>Stripe card …{p.reference.slice(-8)}</span> : p.reference}{p.note ? <div className="a-muted">{p.note}</div> : null}</td>
           <td><Status value={p.status} />{p.review_note ? <div className="a-muted">{p.review_note}</div> : null}</td>
           <td className="a-right">{manage && p.status === "pending" ? <div className="a-actions">
             <button className="a-btn sm primary" disabled={busy} onClick={() => { if (confirm(`Have you received ${money(p.amount, p.currency)}? This adds ${p.credits} credits.`)) void send("PUT", `payments/${p.id}`, { action: "confirm" }, "Payment confirmed and credits added."); }}>Confirm</button>

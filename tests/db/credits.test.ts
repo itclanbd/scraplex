@@ -199,3 +199,18 @@ test("tenths of a credit add up exactly and are refunded exactly", async () => {
     await sql("update api_operations set cost_per_unit = 1 where key = 'shopee_product'");
   }
 });
+
+test("a Stripe checkout pays out once, however often it is reported", async () => {
+  const u = await customer();
+  const q = `select status from record_stripe_payment('cs_test_${u}', '${u}', '${plan}', 'Starter', 1000, 'month', 9, 'USD')`;
+  await Promise.all(Array.from({ length: 6 }, () => sql(q)));
+  await sql(q);
+  assert.equal(Number(await balance(u)), 1000);
+  assert.equal(await sql(`select count(*) || ' ' || min(provider) || ' ' || min(status) from payments where user_id = '${u}'`), "1 stripe confirmed");
+});
+
+test("customers can't record Stripe payments or read the keys", async () => {
+  const u = await customer();
+  await fails(as(u, `select record_stripe_payment('cs_x_123', '${u}', '${plan}', 'Starter', 1000, 'month', 9, 'USD')`), /permission denied/);
+  await fails(as(u, "select secret_key from stripe_settings"), /permission denied/);
+});

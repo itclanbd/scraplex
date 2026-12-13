@@ -23,13 +23,26 @@ export function ActionButton({ path, label, confirmText, done }: { path: string;
   );
 }
 
-export function BuyButton({ plan, label, instructions }: { plan: Plan; label: string; instructions: string }) {
+/** Card payment through Stripe when it's set up. The manual way is used otherwise, and stays
+    available next to it for as long as payment instructions are filled in. */
+export function BuyButton({ plan, card, label, instructions }: { plan: Plan; card: boolean; label: string; instructions: string }) {
+  const [leaving, setLeaving] = useState(false);
   const [open, setOpen] = useState(false);
   const [reference, setReference] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
   const toast = useToast(), router = useRouter();
   return (
     <>
-      <button type="button" className="a-btn primary" onClick={() => setOpen(true)}>{label}</button>
+      {card ? (
+        <div className="a-actions">
+          <button type="button" className="a-btn primary" disabled={leaving} onClick={async () => {
+            setLeaving(true);
+            const r = await send<{ url?: string }>("checkout", "POST", { plan_id: plan.id });
+            if (r.ok && r.data.url) { window.location.assign(r.data.url); return; }
+            setLeaving(false); toast(r.data.error || "The payment couldn't be started.", "err");
+          }}>{leaving ? "Opening Stripe…" : `${label} by card`}</button>
+          {instructions ? <button type="button" className="a-btn ghost" onClick={() => setOpen(true)}>Pay another way</button> : null}
+        </div>
+      ) : <button type="button" className="a-btn primary" onClick={() => setOpen(true)}>{label}</button>}
       {open ? (
         <Modal title={`${label}: ${plan.name}`} onClose={() => setOpen(false)}>
           <p style={{ marginTop: 0 }}><b>{money(plan.price, plan.currency)}</b> for {plan.credits.toLocaleString("en")} credits and one {plan.billing_interval}.</p>
