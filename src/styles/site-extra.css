@@ -25,3 +25,21 @@
 .img-text-media img { width: 100%; height: auto; border-radius: 14px; border: 2px solid var(--ink); box-shadow: var(--shadow); }
 @media (max-width: 900px) { .img-text { grid-template-columns: 1fr; } .img-text.rev .img-text-media { order: 0; } }
 .prose-body { display: contents; }
+
+/* Customer sign-in and sign-up: in the header on wide screens, inside the Menu on narrow ones. */
+.head-auth { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+.head-auth a:not(.btn) { text-decoration: none; font-weight: 550; font-size: 15px; color: var(--muted); }
+.head-auth a:not(.btn):hover { color: var(--ink); }
+.nav a.nav-auth { display: none; }
+@media (max-width: 1020px) {
+  .head-auth { display: none; }
+  .site-head.open .nav a.nav-auth { display: block; }
+}
+.nav a { white-space: nowrap; }
+@media (min-width: 1021px) and (max-width: 1180px) {
+  .site-head .wrap { gap: 12px; }
+  .site-head .nav { gap: 13px; margin-left: 0; }
+  .site-head .nav a, .head-auth a:not(.btn) { font-size: 14px; }
+  .head-auth { gap: 10px; }
+  .site-head .head-auth .btn, .site-head .head-cta { font-size: 14px; padding: 9px 10px; white-space: nowrap; }
+}

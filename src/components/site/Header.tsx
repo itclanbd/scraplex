@@ -62,12 +62,18 @@ export function Header({ items, siteName, brandMark, cta }: { items: MenuItem[];
             <SmartLink key={item.id} href={item.href || "#"} newTab={item.newTab} data-nav={secKey(item.href)}
               aria-current={isActive(item, pathname) ? "page" : undefined} onClick={() => setOpen(false)}>{item.label}</SmartLink>
           ))}
+          <SmartLink className="nav-auth" href="/signin" onClick={() => setOpen(false)}>Sign in</SmartLink>
+          <SmartLink className="nav-auth" href="/signup" onClick={() => setOpen(false)}>Sign up</SmartLink>
         </nav>
         <button className="theme-btn" type="button" aria-label="Switch theme" ref={themeRef}>
           <svg className="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
           <svg className="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" /></svg>
         </button>
         <button className="menu-btn" type="button" aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen(o => !o)}><span><i></i><i></i><i></i></span>Menu</button>
+        <div className="head-auth">
+          <SmartLink href="/signin">Sign in</SmartLink>
+          <SmartLink className="btn btn-sm" href="/signup">Sign up</SmartLink>
+        </div>
         {cta?.label ? <SmartLink className={`btn ${cta.style === "ink" ? "btn-ink" : cta.style === "plain" ? "" : "btn-mark"} btn-sm head-cta`} href={cta.href} newTab={cta.newTab}>{cta.label}</SmartLink> : null}
       </div>
     </header>
