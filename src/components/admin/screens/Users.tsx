@@ -4,6 +4,7 @@ import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { Card, Empty, ErrorBox, Header, Loading, Modal, initials, timeAgo, useToast } from "../ui";
 import { useCan, usePerms } from "../perms";
+import { CustomerList } from "./Customers";
 import {
   errorMessage, useCreateRoleMutation, useCreateUserMutation, useDeleteRoleMutation, useDeleteUserMutation,
   useListRolesQuery, useListUsersQuery, useUpdateRoleMutation, useUpdateUserMutation, type CmsUser,
@@ -53,7 +54,7 @@ export function UsersScreen() {
 
   return (
     <>
-      <Header title="Users" sub="Everyone who can sign in to the CMS, and what their role lets them do."
+      <Header title="Users" sub="Staff who can sign in to the CMS, and people who signed up on the site."
         actions={manage ? <button className="a-btn primary" onClick={() => setAdding(true)} disabled={data && !data.server_ready}>Add user</button> : null} />
       <Tabs />
       {data && !data.server_ready ? <p className="a-warn">Adding, editing and removing users needs <code>SUPABASE_SERVICE_ROLE_KEY</code> on the server (on Vercel: Settings &gt; Environment Variables, then redeploy).</p> : null}
@@ -80,6 +81,7 @@ export function UsersScreen() {
           </table>
         )}
       </Card>
+      {c("billing.view") ? <CustomerList title="Signed up on the site" /> : null}
       {adding ? <AddUser roles={roles} onClose={() => setAdding(false)} /> : null}
       {editing ? <EditUser user={editing} self={editing.id === data?.me} roles={roles} onClose={() => setEditing(null)} /> : null}
     </>

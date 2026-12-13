@@ -7,36 +7,53 @@ import { Load, useSend } from "./billing-bits";
 import { PaymentTable, SubscriptionTable, TxTable, UsageTable } from "./BillingTables";
 import { day, type Account, type Payment, type Plan, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
 
-interface Row { id: string; email: string; full_name: string; active: boolean; created_at: string; balance: number }
+interface Row { id: string; email: string; full_name: string; active: boolean; created_at: string; balance: number; email_verified: boolean | null }
 interface Detail {
-  profile: { id: string; email: string; full_name: string; active: boolean; is_customer: boolean; role: string; created_at: string };
+  profile: { id: string; email: string; full_name: string; active: boolean; is_customer: boolean; role: string; created_at: string; email_verified: boolean | null };
   account: Account; subscriptions: Subscription[]; payments: Payment[]; transactions: Transaction[]; usage: Usage[];
 }
 
 export function CustomersScreen() {
-  const [q, setQ] = useState(""), [search, setSearch] = useState("");
-  useEffect(() => { const t = setTimeout(() => setSearch(q.trim()), 300); return () => clearTimeout(t); }, [q]);
   return (
     <>
       <Header title="Customers" sub="People who signed up on the site." />
-      <Card>
+      <CustomerList />
+    </>
+  );
+}
+
+function VerifyEmail({ id, email }: { id: string; email: string }) {
+  const [send, busy] = useSend();
+  return <button type="button" className="a-btn sm" disabled={busy} onClick={() => {
+    if (!confirm(`Mark ${email} as verified? They can then sign in without the confirmation email.`)) return;
+    void send("PUT", `customers/${id}`, { verify_email: true }, "Email verified.");
+  }}>Verify email</button>;
+}
+
+/** The searchable list of people who signed up. Shown under Customers and under Users. */
+export function CustomerList({ title }: { title?: string }) {
+  const manage = useCan()("billing.manage");
+  const [q, setQ] = useState(""), [search, setSearch] = useState("");
+  useEffect(() => { const t = setTimeout(() => setSearch(q.trim()), 300); return () => clearTimeout(t); }, [q]);
+  return (
+      <Card title={title}>
         <input className="f-in" type="search" placeholder="Search by name or email" aria-label="Search customers" value={q} onChange={e => setQ(e.target.value)} style={{ marginBottom: 14, maxWidth: 360 }} />
         <Load<Row[]> path={`customers?q=${encodeURIComponent(search)}`}>{list => !list.length ? <Empty>{search ? "No match." : "No customers yet."}</Empty> : (
           <table className="a-table">
-            <thead><tr><th>Customer</th><th>Balance</th><th>Status</th><th>Joined</th><th></th></tr></thead>
+            <thead><tr><th>Customer</th><th>Email</th><th>Balance</th><th>Status</th><th>Joined</th><th></th></tr></thead>
             <tbody>{list.map(c => (
               <tr key={c.id}>
                 <td><NextLink className="a-strong" href={`/admin/customers/${c.id}`}>{c.full_name || c.email.split("@")[0]}</NextLink><div className="a-muted">{c.email}</div></td>
+                <td>{c.email_verified === null ? <span className="a-muted">unknown</span> : <span className={"a-badge " + (c.email_verified ? "s-published" : "s-draft")}>{c.email_verified ? "verified" : "not verified"}</span>}</td>
                 <td>{c.balance.toLocaleString("en")}</td>
                 <td><Status value={c.active ? "active" : "suspended"} /></td>
                 <td className="a-muted">{timeAgo(c.created_at)}</td>
-                <td className="a-right"><NextLink className="a-btn sm" href={`/admin/customers/${c.id}`}>Open</NextLink></td>
+                <td className="a-right">{manage && c.email_verified === false ? <><VerifyEmail id={c.id} email={c.email} /> </> : null}<NextLink className="a-btn sm" href={`/admin/customers/${c.id}`}>Open</NextLink></td>
               </tr>
             ))}</tbody>
           </table>
         )}</Load>
       </Card>
-    </>
   );
 }
 
@@ -50,11 +67,11 @@ function CustomerDetail({ d }: { d: Detail }) {
   const p = d.profile;
   return (
     <>
-      <Header title={p.full_name || p.email} sub={<>{p.email} · joined {day(p.created_at)} {p.active ? null : <Status value="suspended" />}</>} back={{ href: "/admin/customers", label: "Customers" }}
-        actions={manage && p.role === "none" ? <button className={"a-btn" + (p.active ? " danger" : "")} disabled={busy} onClick={() => {
+      <Header title={p.full_name || p.email} sub={<>{p.email} · joined {day(p.created_at)} {p.active ? null : <Status value="suspended" />} {p.email_verified === false ? <span className="a-badge s-draft">email not verified</span> : null}</>} back={{ href: "/admin/customers", label: "Customers" }}
+        actions={manage && p.role === "none" ? <>{p.email_verified === false ? <VerifyEmail id={p.id} email={p.email} /> : null}<button className={"a-btn" + (p.active ? " danger" : "")} disabled={busy} onClick={() => {
           if (p.active && !confirm("Suspend this customer? They can't sign in or spend credits until restored.")) return;
           void send("PUT", `customers/${p.id}`, { active: !p.active }, p.active ? "Customer suspended." : "Customer restored.");
-        }}>{p.active ? "Suspend" : "Restore"}</button> : null} />
+        }}>{p.active ? "Suspend" : "Restore"}</button></> : null} />
       <div className="a-stats">
         <div className="a-stat hot"><b>{d.account.balance.toLocaleString("en")}</b><span>credits available</span></div>
         <div className="a-stat"><b>{d.account.purchased.toLocaleString("en")}</b><span>bought</span></div>

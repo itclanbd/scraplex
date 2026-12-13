@@ -4,7 +4,7 @@ import { billingRoute, must } from "@/lib/billing/admin";
 
 const FOREVER = "876000h"; // about 100 years
 
-/* GET: one user's profile, balance and history. PUT: rename, suspend or restore a customer. */
+/* GET: one user's profile, balance and history. PUT: rename, suspend or restore a customer, or verify their email. */
 export const GET = billingRoute("billing.view", async ({ db, params }) => {
   const id = params.id;
   if (!isUuid(id)) return fail("Not found.", 404);
@@ -16,8 +16,9 @@ export const GET = billingRoute("billing.view", async ({ db, params }) => {
     mine("subscriptions"), mine("payments"), mine("credit_transactions", "*", "id"),
     mine("usage_logs", "id, operation, params, cost, status, error, created_at"),
   ]);
+  const { data: auth } = await db.auth.admin.getUserById(id);
   return json({
-    profile, account: must(account) || { balance: 0, purchased: 0, consumed: 0 },
+    profile: { ...profile, email_verified: auth?.user ? !!auth.user.email_confirmed_at : null }, account: must(account) || { balance: 0, purchased: 0, consumed: 0 },
     subscriptions: must(subscriptions), payments: must(payments), transactions: must(transactions), usage: must(usage),
   });
 });
@@ -36,6 +37,11 @@ export const PUT = billingRoute("billing.manage", async ({ req, db, params, ctx 
     const { error } = await db.auth.admin.updateUserById(id, { ban_duration: b.active ? "none" : FOREVER });
     if (error) return fail(error.message);
     update.active = !!b.active;
+  }
+  // For people whose confirmation email never arrived. One way only.
+  if (b.verify_email === true) {
+    const { error } = await db.auth.admin.updateUserById(id, { email_confirm: true });
+    if (error) return fail(error.message);
   }
   if (Object.keys(update).length) must(await db.from("profiles").update(update).eq("id", id));
   return json({ ok: true });
