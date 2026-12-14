@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { priceLabel, resolveScraperCosting, runLink, scraperCreditRate, unitLabel } from "../src/lib/site";
+import { priceLabel, resolveScraperCosting, rewriteGuideLinks, runLink, scraperCreditRate, unitLabel } from "../src/lib/site";
 import { isCredits } from "../src/lib/billing/types";
 import { reorderItems } from "../src/lib/util";
 import type { Scraper, Settings } from "../src/lib/types";
@@ -49,4 +49,11 @@ test("reorderItems moves an item before or after a target item", () => {
   assert.deepEqual(reorderItems(list, "c", "a", false).map(x => x.id), ["c", "a", "b"]);
   assert.deepEqual(reorderItems(list, "a", "c", true).map(x => x.id), ["b", "c", "a"]);
   assert.deepEqual(reorderItems(list, "b", "b", false).map(x => x.id), ["a", "b", "c"]);
+});
+
+test("rewriteGuideLinks wraps bare tables for responsive scroll without double wrapping", () => {
+  const bare = '<p>Hi</p><table><tr><td>A</td></tr></table>';
+  assert.equal(rewriteGuideLinks(bare, []), '<p>Hi</p><div class="tbl"><table><tr><td>A</td></tr></table></div>');
+  const wrapped = '<div class="tbl tbl-wrap"><table><tr><td>A</td></tr></table></div>';
+  assert.equal(rewriteGuideLinks(wrapped, []), wrapped);
 });

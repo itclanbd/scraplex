@@ -45,10 +45,15 @@ export function siteUrl(settings?: Settings) {
   return v.replace(/\/+$/, "");
 }
 
-/** Guide bodies link to "#<scraper-slug>" and "#custom"; point them at the real pages. */
+/** Guide bodies link to "#<scraper-slug>" and "#custom"; point them at the real pages and wrap bare tables for mobile scroll. */
 export function rewriteGuideLinks(body: string, slugs: string[]) {
   let out = body.replace(/href="#custom"/g, 'href="/custom"');
   for (const slug of slugs) out = out.split(`href="#${slug}"`).join(`href="/scrapers/${slug}"`);
+  out = out.replace(/<table\b[\s\S]*?<\/table>/gi, (tbl, offset: number, whole: string) => {
+    const before = whole.slice(0, offset);
+    if (/<div\b[^>]*class=["'][^"']*\btbl\b[^"']*["'][^>]*>\s*$/i.test(before)) return tbl;
+    return `<div class="tbl">${tbl}</div>`;
+  });
   return out;
 }
 

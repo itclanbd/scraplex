@@ -50,7 +50,8 @@ export default async function GuidePage({ params }: Props) {
   const more = guides.filter(x => x.slug !== g.slug && !related.includes(x)).slice(0, 3);
   const vars: Record<string, string> = s ? { name: s.name, price: priceLabel(s), unit: unitLabel(s) } : { name: "" };
   const box = g.cta_box || { hide: false, title: "", buttons: [] };
-  const cta = fill(g.cta || (s ? T.cta_default : ""), vars);
+  const ctaDefault = s?.run_on_platform ? "{price} {unit}. Runs on Scraplex with credits." : T.cta_default;
+  const cta = fill(g.cta || (s ? ctaDefault : ""), vars);
   const ctaTitle = fill(box.title || (s ? T.cta_title : ""), vars);
   const ctaButtons: Link[] = box.buttons?.length ? box.buttons : s ? [
     { ...runLink(s, settings, T.cta_run), style: "ink" },
