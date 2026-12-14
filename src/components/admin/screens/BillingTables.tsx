@@ -3,7 +3,7 @@ import NextLink from "next/link";
 import { Empty, Status } from "../ui";
 import { useCan } from "../perms";
 import { useSend, type Owned } from "./billing-bits";
-import { TX_LABELS, day, money, stamp, subState, type Payment, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
+import { TX_LABELS, day, fmtCredits, money, stamp, subState, type Payment, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
 import { operationByKey } from "@/lib/scraplex-api/operations";
 
 /* Tables used both across all customers (with a Customer column) and on one customer's page. */
@@ -69,7 +69,7 @@ export function TxTable({ list }: { list: (Transaction & Partial<Owned>)[] }) {
         <tr key={t.id}>
           {all ? <Who r={t} /> : null}
           <td>{stamp(t.created_at)}</td><td>{TX_LABELS[t.type]}<div className="a-muted">{t.reason}</div></td>
-          <td>{t.amount > 0 ? "+" : ""}{t.amount}</td><td>{t.balance_after}</td>
+          <td>{t.amount > 0 ? "+" : ""}{fmtCredits(t.amount)}</td><td>{fmtCredits(t.balance_after)}</td>
         </tr>
       ))}</tbody>
     </table>
@@ -89,7 +89,7 @@ export function UsageTable({ list }: { list: (Usage & Partial<Owned>)[] }) {
           <td>{operationByKey(u.operation)?.title || u.operation}</td>
           <td className="a-clip" title={JSON.stringify(u.params)}>{Object.values(u.params || {}).join(" · ")}</td>
           <td><Status value={u.status} />{u.error ? <div className="a-muted">{u.http_status && u.http_status >= 400 ? `${u.http_status}: ` : ""}{u.error}</div> : null}</td>
-          <td>{u.status === "failed" ? 0 : u.cost}{u.records != null && u.status !== "failed" ? <div className="a-muted">{u.records} record{u.records === 1 ? "" : "s"}</div> : null}</td>
+          <td>{u.status === "failed" ? 0 : fmtCredits(u.cost)}{u.records != null && u.status !== "failed" ? <div className="a-muted">{u.records} record{u.records === 1 ? "" : "s"}</div> : null}</td>
         </tr>
       ))}</tbody>
     </table>

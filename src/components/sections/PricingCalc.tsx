@@ -12,11 +12,11 @@ export interface CalcScraper {
 const nice = (n: number) => { const p = Math.pow(10, Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; };
 const money = (c: number) => "$" + (c < 10 ? c.toFixed(2) : fmtNum(c));
 const credits = (c: number) => {
-  const r = Math.round(c * 10) / 10;
-  return `${fmtNum(r)} credit${r <= 1 ? "" : "s"}`;
+  const r = Math.round(c * 1000) / 1000;
+  return `${r.toLocaleString("en-US", { maximumFractionDigits: 3 })} credit${r <= 1 ? "" : "s"}`;
 };
 const calcCost = (s: CalcScraper, rows: number) =>
-  (s.run_on_platform ? Math.round(rows * scraperCreditRate({ ...s, run_on_platform: true }) * 10) / 10 : (rows / 1000) * s.price);
+  (s.run_on_platform ? Math.round(rows * scraperCreditRate({ ...s, run_on_platform: true }) * 1000) / 1000 : (rows / 1000) * s.price);
 
 export function PricingCalc({ d, scrapers, secProps }: { d: any; scrapers: CalcScraper[]; secProps: Record<string, string> }) {
   const [i, setI] = useState(0);

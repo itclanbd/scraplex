@@ -6,7 +6,7 @@ import { StripeSettings } from "./Stripe";
 import { isAdminPerms } from "@/lib/permissions";
 import { Load, useSend, type Owned } from "./billing-bits";
 import { PaymentTable, SubscriptionTable, TxTable, UsageTable } from "./BillingTables";
-import { money, tenths, type OperationPrice, type Payment, type Plan, type ScraperCosting, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
+import { fmtCredits, money, roundCredits, type OperationPrice, type Payment, type Plan, type ScraperCosting, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
 
 interface Overview { customers: number; pending_payments: number; active_subscriptions: number; credits_outstanding: number; calls_24h: number; failures_24h: number; payment_instructions: string }
 const TABS = ["Payments", "Subscriptions", "Plans", "Credit history", "Prices", "Stripe"] as const;
@@ -144,7 +144,7 @@ function ScraperPricingTable({ data }: { data: { default_cost_per_record: number
       <div className="a-actions" style={{ marginBottom: 14, justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
         <label className="a-inline">
           <span>Default credits per record</span>
-          <input className="f-in a-num" type="number" min={0} step={0.1} aria-label="Default credits per record" value={defRate} disabled={!manage} onChange={e => setDefRate(e.target.value)} />
+          <input className="f-in a-num" type="number" min={0} step={0.001} aria-label="Default credits per record" value={defRate} disabled={!manage} onChange={e => setDefRate(e.target.value)} />
           {manage ? <button type="button" className="a-btn sm" disabled={busy || defRate === "" || defRate === String(data.default_cost_per_record)} onClick={() => send("PUT", "scrapers", { default_cost_per_record: Number(defRate) }, "Default rate saved.")}>Save default</button> : null}
         </label>
         <label className="f-check">
@@ -179,9 +179,9 @@ function ScraperPriceRow({ scraper, defaultRate }: { scraper: ScraperCosting; de
         <b>{scraper.name}</b>{scraper.run_on_platform ? <> <span className="a-badge s-new">Try now</span></> : null}
         <div className="a-muted"><code>{scraper.slug}</code>{scraper.cost_per_record == null ? " · using default" : ""}</div>
       </td>
-      <td><input className="f-in a-num" type="number" min={0} step={0.1} placeholder={String(defaultRate)} aria-label={`Credits per record for ${scraper.name}`} value={cost} disabled={!manage} onChange={e => setCost(e.target.value)} /></td>
+      <td><input className="f-in a-num" type="number" min={0} step={0.001} placeholder={String(defaultRate)} aria-label={`Credits per record for ${scraper.name}`} value={cost} disabled={!manage} onChange={e => setCost(e.target.value)} /></td>
       <td><input className="f-in" style={{ maxWidth: 130 }} type="text" maxLength={40} aria-label={`Record unit for ${scraper.name}`} value={unit} disabled={!manage} onChange={e => setUnit(e.target.value)} /></td>
-      <td className="a-muted">{Number.isFinite(eff) ? `${tenths(eff * 100)} credits` : "—"}</td>
+      <td className="a-muted">{Number.isFinite(eff) ? `${fmtCredits(roundCredits(eff * 100))} credits` : "—"}</td>
       <td className="a-right">{manage ? <button className="a-btn sm" disabled={!dirty || busy} onClick={() => send("PUT", `scrapers/${scraper.slug}`, { cost_per_record: cost === "" ? null : Number(cost), unit: unit.trim() }, `${scraper.short_name || scraper.name} costing saved.`)}>Save</button> : null}</td>
     </tr>
   );
@@ -200,7 +200,7 @@ function PriceRow({ op }: { op: OperationPrice }) {
     <tr>
       <td>{op.label}{op.scraper_slug ? <div className="a-muted"><code>{op.scraper_slug}</code></div> : null}</td>
       <td className="a-muted">{op.record_based === false ? "Fixed" : `${op.records_per_unit || 1} max`}</td>
-      <td><input className="f-in a-num" type="number" min={0} step={0.1} aria-label={`Credits for ${op.label}`} value={cost} disabled={!manage} onChange={e => setCost(e.target.value)} /></td>
+      <td><input className="f-in a-num" type="number" min={0} step={0.001} aria-label={`Credits for ${op.label}`} value={cost} disabled={!manage} onChange={e => setCost(e.target.value)} /></td>
       <td><label className="f-check"><input type="checkbox" checked={enabled} disabled={!manage} onChange={e => setEnabled(e.target.checked)} /> On</label></td>
       <td className="a-right">{manage ? <button className="a-btn sm" disabled={!dirty || busy || cost === ""} onClick={() => send("PUT", `operations/${op.key}`, { cost_per_unit: Number(cost), enabled })}>Save</button> : null}</td>
     </tr>

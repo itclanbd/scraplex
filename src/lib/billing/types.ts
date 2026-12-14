@@ -40,9 +40,11 @@ export const TX_LABELS: Record<Transaction["type"], string> = {
 export const subState = (s: Pick<Subscription, "status" | "ends_at"> | null | undefined) =>
   !s ? "none" : s.status === "active" && new Date(s.ends_at).getTime() <= Date.now() ? "expired" : s.status;
 
-/** Credits go down to a tenth (1 credit covers 10 products). */
-export const tenths = (n: number) => Math.round(n * 10) / 10;
-export const isCredits = (n: number) => Number.isFinite(n) && Math.abs(n - tenths(n)) < 1e-9;
+/** Credits support up to three decimal places (e.g. 0.005 per record). */
+export const roundCredits = (n: number) => Math.round(n * 1000) / 1000;
+export const tenths = roundCredits;
+export const isCredits = (n: number) => Number.isFinite(n) && Math.abs(n - roundCredits(n)) < 1e-9;
+export const fmtCredits = (n: number | string) => roundCredits(Number(n) || 0).toLocaleString("en-US", { maximumFractionDigits: 3 });
 
 export const money = (amount: number | string, currency: string) => `${currency} ${Number(amount).toFixed(2)}`;
 export const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });

@@ -30,7 +30,7 @@ export const PUT = billingRoute("billing.manage", async ({ req }) => {
   const b = await body(req);
   const cost = Number(b.default_cost_per_record);
   if (b.default_cost_per_record === "" || !isCredits(cost) || cost < 0 || cost > 100_000) {
-    return fail("The default rate is 0 or more credits, with at most one decimal.");
+    return fail("The default rate is 0 or more credits, with up to three decimals.");
   }
   const updated = await rpc<number>("set_default_cost_per_record", { p_cost: cost });
   purgeSite();

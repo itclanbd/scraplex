@@ -6,11 +6,11 @@ type Priced = Pick<Scraper, "price" | "run_on_platform" | "cost_per_record"> & P
 
 /** Per-record credit rate for a platform scraper (falls back to price / bundle size). */
 export function scraperCreditRate(s: Priced, defaultRate = 0.1): number {
-  if (s.cost_per_record != null) return Number(s.cost_per_record);
+  if (s.cost_per_record != null) return Math.round(Number(s.cost_per_record) * 1000) / 1000;
   const price = Number(s.price);
   if (Number.isFinite(price) && price >= 0) {
     const bundle = parseInt(s.unit || "", 10);
-    return bundle > 1 ? Math.round((price / bundle) * 10) / 10 : price;
+    return bundle > 1 ? Math.round((price / bundle) * 1000) / 1000 : Math.round(price * 1000) / 1000;
   }
   return defaultRate;
 }
@@ -18,7 +18,7 @@ export function scraperCreditRate(s: Priced, defaultRate = 0.1): number {
 /** Normalize a scraper's dynamic price & unit from its record-based credit setting. */
 export function resolveScraperCosting<T extends Scraper>(s: T, defaultRate = 0.1): T {
   const price = Number(s.price);
-  const cpr = s.cost_per_record != null ? Number(s.cost_per_record) : null;
+  const cpr = s.cost_per_record != null ? Math.round(Number(s.cost_per_record) * 1000) / 1000 : null;
   if (!s.run_on_platform) return { ...s, price, cost_per_record: cpr };
   const effective = cpr ?? defaultRate;
   const unit = /^\d+\s+/.test(s.unit || "") ? s.unit.replace(/^\d+\s+/, "").replace(/s$/, "") || "record" : (s.unit || "record");
@@ -27,7 +27,8 @@ export function resolveScraperCosting<T extends Scraper>(s: T, defaultRate = 0.1
 
 /** Platform scrapers are paid in credits; Apify ones in dollars per 1,000 results. */
 export const priceLabel = (s: Priced) => {
-  const val = s.run_on_platform && s.cost_per_record != null ? Number(s.cost_per_record) : Number(s.price);
+  const raw = s.run_on_platform && s.cost_per_record != null ? Number(s.cost_per_record) : Number(s.price);
+  const val = Math.round(raw * 1000) / 1000;
   return s.run_on_platform ? `${val} credit${val <= 1 ? "" : "s"}` : "$" + Number(s.price).toFixed(2);
 };
 export const unitLabel = (s: Pick<Scraper, "unit" | "run_on_platform">) => (s.run_on_platform ? `per ${s.unit}` : `per 1,000 ${s.unit}`);

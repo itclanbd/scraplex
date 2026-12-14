@@ -5,7 +5,7 @@ import { isCredits } from "@/lib/billing/types";
 
 export const PUT = billingRoute("billing.manage", async ({ req, db, params }) => {
   const b = await body(req), cost = Number(b.cost_per_unit);
-  if (b.cost_per_unit === "" || !isCredits(cost) || cost < 0 || cost > 100_000) return fail("The price is 0 or more credits, with at most one decimal.");
+  if (b.cost_per_unit === "" || !isCredits(cost) || cost < 0 || cost > 100_000) return fail("The price is 0 or more credits, with up to three decimals.");
   const patch: Record<string, unknown> = { cost_per_unit: cost, enabled: !!b.enabled };
   if (b.records_per_unit !== undefined) {
     const rpu = Math.trunc(Number(b.records_per_unit));

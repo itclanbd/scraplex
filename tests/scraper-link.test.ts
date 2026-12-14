@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { priceLabel, resolveScraperCosting, runLink, scraperCreditRate, unitLabel } from "../src/lib/site";
+import { isCredits } from "../src/lib/billing/types";
 import { reorderItems } from "../src/lib/util";
 import type { Scraper, Settings } from "../src/lib/types";
 
@@ -33,6 +34,13 @@ test("record-based scraper costing resolves dynamically from cost_per_record or 
   const fallback = resolveScraperCosting({ ...ours, cost_per_record: null } as Scraper, 0.2);
   assert.equal(fallback.price, 0.2);
   assert.equal(priceLabel(fallback), "0.2 credit");
+
+  const micro = resolveScraperCosting({ ...ours, cost_per_record: 0.005 } as Scraper, 0.1);
+  assert.equal(micro.price, 0.005);
+  assert.equal(priceLabel(micro), "0.005 credit");
+  assert.equal(isCredits(0.005), true);
+  assert.equal(isCredits(0.125), true);
+  assert.equal(isCredits(0.0005), false);
 });
 
 test("reorderItems moves an item before or after a target item", () => {

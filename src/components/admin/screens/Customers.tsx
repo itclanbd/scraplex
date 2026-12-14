@@ -5,7 +5,7 @@ import { Card, Empty, Header, Status, timeAgo } from "../ui";
 import { useCan } from "../perms";
 import { Load, useSend } from "./billing-bits";
 import { PaymentTable, SubscriptionTable, TxTable, UsageTable } from "./BillingTables";
-import { day, tenths, type Account, type Payment, type Plan, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
+import { day, fmtCredits, roundCredits, type Account, type Payment, type Plan, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
 
 interface Row { id: string; email: string; full_name: string; active: boolean; created_at: string; balance: number; email_verified: boolean | null }
 interface Detail {
@@ -45,7 +45,7 @@ export function CustomerList({ title }: { title?: string }) {
               <tr key={c.id}>
                 <td><NextLink className="a-strong" href={`/admin/customers/${c.id}`}>{c.full_name || c.email.split("@")[0]}</NextLink><div className="a-muted">{c.email}</div></td>
                 <td>{c.email_verified === null ? <span className="a-muted">unknown</span> : <span className={"a-badge " + (c.email_verified ? "s-published" : "s-draft")}>{c.email_verified ? "verified" : "not verified"}</span>}</td>
-                <td>{c.balance.toLocaleString("en")}</td>
+                <td>{fmtCredits(c.balance)}</td>
                 <td><Status value={c.active ? "active" : "suspended"} /></td>
                 <td className="a-muted">{timeAgo(c.created_at)}</td>
                 <td className="a-right">{manage && c.email_verified === false ? <><VerifyEmail id={c.id} email={c.email} /> </> : null}<NextLink className="a-btn sm" href={`/admin/customers/${c.id}`}>Open</NextLink></td>
@@ -73,9 +73,9 @@ function CustomerDetail({ d }: { d: Detail }) {
           void send("PUT", `customers/${p.id}`, { active: !p.active }, p.active ? "Customer suspended." : "Customer restored.");
         }}>{p.active ? "Suspend" : "Restore"}</button></> : null} />
       <div className="a-stats">
-        <div className="a-stat hot"><b>{d.account.balance.toLocaleString("en")}</b><span>credits available</span></div>
-        <div className="a-stat"><b>{d.account.purchased.toLocaleString("en")}</b><span>bought</span></div>
-        <div className="a-stat"><b>{d.account.consumed.toLocaleString("en")}</b><span>used</span></div>
+        <div className="a-stat hot"><b>{fmtCredits(d.account.balance)}</b><span>credits available</span></div>
+        <div className="a-stat"><b>{fmtCredits(d.account.purchased)}</b><span>bought</span></div>
+        <div className="a-stat"><b>{fmtCredits(d.account.consumed)}</b><span>used</span></div>
       </div>
       {manage ? <div className="a-two" style={{ marginBottom: 20 }}><CreditForm id={p.id} /><SubscribeForm id={p.id} /></div> : null}
       <Card title="Subscriptions"><SubscriptionTable list={d.subscriptions} /></Card>
@@ -104,14 +104,14 @@ function CreditForm({ id }: { id: string }) {
   const requestKey = useRequestKey();
   const [send, busy] = useSend();
   const submit = async (sign: 1 | -1) => {
-    const n = sign * Math.abs(tenths(Number(amount)));
+    const n = sign * Math.abs(roundCredits(Number(amount)));
     if (await send("POST", `customers/${id}/credits`, { amount: n, reason, request_key: requestKey.for([n, reason]) }, n > 0 ? "Credits added." : "Credits removed.")) { setAmount(""); setReason(""); requestKey.done(); }
   };
-  const ready = !busy && tenths(Number(amount)) > 0 && reason.trim().length >= 3;
+  const ready = !busy && roundCredits(Number(amount)) > 0 && reason.trim().length >= 3;
   return (
     <Card title="Add or remove credits">
       <form className="f-grid" onSubmit={e => e.preventDefault()}>
-        <label className="f-row"><span className="f-label">Credits</span><input className="f-in" type="number" min={0.1} step={0.1} value={amount} onChange={e => setAmount(e.target.value)} /></label>
+        <label className="f-row"><span className="f-label">Credits</span><input className="f-in" type="number" min={0.001} step={0.001} value={amount} onChange={e => setAmount(e.target.value)} /></label>
         <label className="f-row"><span className="f-label">Reason</span><input className="f-in" maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
         <div className="a-actions wide">
           <button type="button" className="a-btn primary" disabled={!ready} onClick={() => submit(1)}>Add</button>

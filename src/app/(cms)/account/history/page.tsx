@@ -2,7 +2,7 @@ import NextLink from "next/link";
 import { ViewResult } from "@/components/account/Actions";
 import { Card, Empty, Header, Status } from "@/components/admin/ui";
 import { pageAccount, rows } from "@/lib/billing/account-data";
-import { TX_LABELS, money, stamp, type Payment, type Transaction, type Usage } from "@/lib/billing/types";
+import { TX_LABELS, fmtCredits, money, stamp, type Payment, type Transaction, type Usage } from "@/lib/billing/types";
 import { operationByKey } from "@/lib/scraplex-api/operations";
 
 export const metadata = { title: "History" };
@@ -24,7 +24,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
           <table className="a-table">
             <thead><tr><th>When</th><th>Operation</th><th>Status</th><th>Credits</th><th></th></tr></thead>
             <tbody>{usage.map(u => <tr key={u.id}><td>{stamp(u.created_at)}</td><td>{operationByKey(u.operation)?.title || u.operation}{u.error ? <div className="a-muted">{u.error}</div> : null}</td>
-              <td><Status value={u.status} /></td><td>{u.status === "failed" ? 0 : u.cost}{u.records != null && u.status !== "failed" ? <div className="a-muted">{u.records} record{u.records === 1 ? "" : "s"}</div> : null}</td><td className="a-right">{u.status === "success" ? <ViewResult id={u.id} /> : null}</td></tr>)}</tbody>
+              <td><Status value={u.status} /></td><td>{u.status === "failed" ? 0 : fmtCredits(u.cost)}{u.records != null && u.status !== "failed" ? <div className="a-muted">{u.records} record{u.records === 1 ? "" : "s"}</div> : null}</td><td className="a-right">{u.status === "success" ? <ViewResult id={u.id} /> : null}</td></tr>)}</tbody>
           </table>
         )}
       </Card>
@@ -32,7 +32,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
         {!tx.length ? <Empty>No credit activity here.</Empty> : (
           <table className="a-table">
             <thead><tr><th>When</th><th>What</th><th>Change</th><th>Balance</th></tr></thead>
-            <tbody>{tx.slice(0, SIZE).map(t => <tr key={t.id}><td>{stamp(t.created_at)}</td><td>{TX_LABELS[t.type]}<div className="a-muted">{t.reason}</div></td><td>{t.amount > 0 ? "+" : ""}{t.amount}</td><td>{t.balance_after}</td></tr>)}</tbody>
+            <tbody>{tx.slice(0, SIZE).map(t => <tr key={t.id}><td>{stamp(t.created_at)}</td><td>{TX_LABELS[t.type]}<div className="a-muted">{t.reason}</div></td><td>{t.amount > 0 ? "+" : ""}{fmtCredits(t.amount)}</td><td>{fmtCredits(t.balance_after)}</td></tr>)}</tbody>
           </table>
         )}
         <div className="a-actions" style={{ marginTop: 12 }}>

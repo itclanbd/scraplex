@@ -4,7 +4,7 @@ import { Card, Empty, Header } from "@/components/admin/ui";
 import { pageAccount, rows } from "@/lib/billing/account-data";
 import { rpc } from "@/lib/billing/service";
 import { fulfilReturn } from "@/lib/billing/stripe-server";
-import { TX_LABELS, day, money, stamp, subState, type Account, type Payment, type Subscription, type Transaction } from "@/lib/billing/types";
+import { TX_LABELS, day, fmtCredits, money, stamp, subState, type Account, type Payment, type Subscription, type Transaction } from "@/lib/billing/types";
 import { operationByKey } from "@/lib/scraplex-api/operations";
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
@@ -26,9 +26,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <Header title={`Hello${name ? ", " + name.split(" ")[0] : ""}`} sub="Your credits stay in your account even after a plan ends." actions={<NextLink className="a-btn primary" href="/account/run">Run a scraper</NextLink>} />
       {session ? <p className={paid ? "a-ok" : "a-warn"}>{paid ? "Payment received. Your credits have been added." : "Your payment is being checked. Credits appear here as soon as Stripe confirms it."}</p> : null}
       <div className="a-stats">
-        <div className="a-stat hot"><b>{(account?.balance || 0).toLocaleString("en")}</b><span>credits available</span></div>
-        <div className="a-stat"><b>{(account?.purchased || 0).toLocaleString("en")}</b><span>credits bought</span></div>
-        <div className="a-stat"><b>{(account?.consumed || 0).toLocaleString("en")}</b><span>credits used</span></div>
+        <div className="a-stat hot"><b>{fmtCredits(account?.balance || 0)}</b><span>credits available</span></div>
+        <div className="a-stat"><b>{fmtCredits(account?.purchased || 0)}</b><span>credits bought</span></div>
+        <div className="a-stat"><b>{fmtCredits(account?.consumed || 0)}</b><span>credits used</span></div>
         <NextLink href="/account/plans" className="a-stat">
           <b>{state === "active" ? subs!.plan_name : "No plan"}</b>
           <span>{state === "active" ? `active until ${day(subs!.ends_at)}` : state === "none" ? "choose a plan" : `${subs!.plan_name} ${state === "cancelled" ? "was cancelled" : `ended ${day(subs!.ends_at)}`}`}</span>
@@ -48,7 +48,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {!tx.length ? <Empty>Nothing yet. Buy a plan to get credits.</Empty> : (
             <table className="a-table"><tbody>
               {tx.map(t => <tr key={t.id}><td><b>{TX_LABELS[t.type]}</b><div className="a-muted">{t.reason} · {stamp(t.created_at)}</div></td>
-                <td className="a-right">{t.amount > 0 ? "+" : ""}{t.amount}<div className="a-muted">balance {t.balance_after}</div></td></tr>)}
+                <td className="a-right">{t.amount > 0 ? "+" : ""}{fmtCredits(t.amount)}<div className="a-muted">balance {fmtCredits(t.balance_after)}</div></td></tr>)}
             </tbody></table>
           )}
         </Card>
@@ -56,7 +56,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {!stats.length ? <Empty>No API calls yet.</Empty> : (
             <table className="a-table">
               <thead><tr><th>Operation</th><th>Succeeded</th><th>Failed</th><th>Credits</th></tr></thead>
-              <tbody>{stats.map(s => <tr key={s.operation}><td>{operationByKey(s.operation)?.title || s.operation}</td><td>{s.succeeded}</td><td>{s.failed}</td><td>{s.credits}</td></tr>)}</tbody>
+              <tbody>{stats.map(s => <tr key={s.operation}><td>{operationByKey(s.operation)?.title || s.operation}</td><td>{s.succeeded}</td><td>{s.failed}</td><td>{fmtCredits(s.credits)}</td></tr>)}</tbody>
             </table>
           )}
         </Card>

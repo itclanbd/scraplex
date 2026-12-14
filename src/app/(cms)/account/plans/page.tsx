@@ -2,21 +2,21 @@ import { BuyButton } from "@/components/account/Actions";
 import { Card, Empty, Header } from "@/components/admin/ui";
 import { pageAccount, rows } from "@/lib/billing/account-data";
 import { cardPaymentsOn } from "@/lib/billing/stripe-server";
-import { money, subState, tenths, type Plan, type Subscription } from "@/lib/billing/types";
+import { fmtCredits, money, roundCredits, subState, type Plan, type Subscription } from "@/lib/billing/types";
 
 export const metadata = { title: "Plans" };
 
 function formatFeature(f: string, credits: number, shopeeRate: number | null) {
-  let out = f.replace(/\{credits\}/g, credits.toLocaleString("en"));
+  let out = f.replace(/\{credits\}/g, fmtCredits(credits));
   if (shopeeRate && shopeeRate > 0) {
-    const per60 = tenths(60 * shopeeRate);
+    const per60 = roundCredits(60 * shopeeRate);
     const maxRecords = Math.floor(credits / shopeeRate);
     out = out
       .replace(/\{rate\}/g, String(shopeeRate))
       .replace(/\{records\}/g, maxRecords.toLocaleString("en"));
     if (/^Up to [\d,]+ products$/.test(out)) return `Up to ${maxRecords.toLocaleString("en")} products`;
-    if (/^A single product lookup costs [\d.]+ credits?$/.test(out)) return `A single product lookup costs ${shopeeRate} credit${shopeeRate <= 1 ? "" : "s"}`;
-    if (/^A category page \(60 products\) costs [\d.]+ credits?$/.test(out)) return `A category page (60 products) costs ${per60} credit${per60 <= 1 ? "" : "s"}`;
+    if (/^A single product lookup costs [\d.]+ credits?$/.test(out)) return `A single product lookup costs ${fmtCredits(shopeeRate)} credit${shopeeRate <= 1 ? "" : "s"}`;
+    if (/^A category page \(60 products\) costs [\d.]+ credits?$/.test(out)) return `A category page (60 products) costs ${fmtCredits(per60)} credit${per60 <= 1 ? "" : "s"}`;
   }
   return out;
 }

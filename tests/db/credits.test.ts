@@ -73,7 +73,7 @@ test("credits carry over after expiry: 1000, use 600, buy again = 1400", async (
   await confirm(await pay(u));
   assert.equal(await balance(u), 1400);
   assert.equal(await sql(`select string_agg(status, ',' order by created_at) from subscriptions where user_id = '${u}'`), "expired,active");
-  assert.equal(await sql(`select purchased || ' ' || consumed from credit_accounts where user_id = '${u}'`), "2000.0 600.0");
+  assert.equal(await sql(`select purchased || ' ' || consumed from credit_accounts where user_id = '${u}'`), "2000.000 600.000");
 });
 
 test("renewing early extends the end date", async () => {
@@ -110,7 +110,7 @@ test("a failed call is refunded once", async () => {
   assert.equal(await balance(u), 0);
   await finish(usage.id, false); await finish(usage.id, false); await finish(usage.id, true);
   assert.equal(await balance(u), 10);
-  assert.equal(await sql(`select consumed from credit_accounts where user_id = '${u}'`), "0.0");
+  assert.equal(await sql(`select consumed from credit_accounts where user_id = '${u}'`), "0.000");
 });
 
 test("a call that never finished is refunded", async () => {
@@ -151,7 +151,7 @@ test("the ledger can't be edited", async () => {
 test("customers see only their own rows and can't change money", async () => {
   const a = await customer(), b = await customer();
   await grant(a, 5); await grant(b, 9);
-  assert.equal(await sql(as(a, "select string_agg(balance::text, ',') from credit_accounts")), "5.0");
+  assert.equal(await sql(as(a, "select string_agg(balance::text, ',') from credit_accounts")), "5.000");
   await fails(as(a, "update credit_accounts set balance = 1000000"), /permission denied/);
   await fails(as(a, `select adjust_credits('${a}', 100, 'free money', null, 'k-00000002')`), /permission denied/);
   await fails(as(a, `select post_credits('${a}', 'purchase', 100, 'x')`), /permission denied/);
@@ -179,7 +179,7 @@ test("repeating an admin activation, with or without credits, adds one period", 
 });
 
 test("1 credit covers 10 products: a lookup is 0.1 and a 60-product page is 6", () => {
-  assert.equal(prices, "shopee_category_top=6.0,shopee_product=0.1,shopee_seller_top=2.0");
+  assert.equal(prices, "shopee_category_top=6.000,shopee_product=0.100,shopee_seller_top=2.000");
 });
 
 test("tenths of a credit add up exactly and are refunded exactly", async () => {
@@ -223,9 +223,9 @@ test("per-scraper record costing updates scraper, operations, and settles by ret
     await sql("select set_scraper_costing('shopee-scraper', 0.2, 'product')");
     assert.equal(
       await sql("select string_agg(key || '=' || cost_per_unit, ',' order by key) from api_operations where scraper_slug = 'shopee-scraper'"),
-      "shopee_category_top=12.0,shopee_product=0.2,shopee_seller_top=4.0"
+      "shopee_category_top=12.000,shopee_product=0.200,shopee_seller_top=4.000"
     );
-    assert.equal(await sql("select price || ' ' || cost_per_record || ' ' || unit from scrapers where slug = 'shopee-scraper'"), "0.20 0.2 product");
+    assert.equal(await sql("select price || ' ' || cost_per_record || ' ' || unit from scrapers where slug = 'shopee-scraper'"), "0.200 0.200 product");
 
     // Category top reserves 12.0 for 60 records/page, but only 25 records come back -> settles at 5.0 credits.
     const cat = await start(u, 1, randomUUID(), "shopee_category_top");
@@ -242,7 +242,21 @@ test("per-scraper record costing updates scraper, operations, and settles by ret
     assert.equal(doneSel.balance, 10);
     assert.equal(doneSel.usage.cost, 5);
     assert.equal(doneSel.usage.records, 25);
+
+    // Supports up to 3 decimal places for per-record pricing (e.g. 0.025 and 0.005).
+    await sql("select set_default_cost_per_record(0.005)");
+    assert.equal(await sql("select default_cost_per_record from billing_settings where id = 1"), "0.005");
+    await sql("select set_scraper_costing('shopee-scraper', 0.025, 'product')");
+    assert.equal(
+      await sql("select string_agg(key || '=' || cost_per_unit, ',' order by key) from api_operations where scraper_slug = 'shopee-scraper'"),
+      "shopee_category_top=1.500,shopee_product=0.025,shopee_seller_top=0.500"
+    );
+    const micro = await start(u, 1, randomUUID(), "shopee_category_top");
+    const doneMicro = await sql(`select finish_usage('${micro.usage.id}', true, '{"items":[]}'::jsonb, 200, '', 10, 3)`).then(JSON.parse);
+    assert.equal(doneMicro.usage.cost, 0.075);
+    assert.equal(doneMicro.balance, 9.925);
   } finally {
+    await sql("select set_default_cost_per_record(0.1)");
     await sql("select set_scraper_costing('shopee-scraper', 0.1, 'product')");
     await sql("update api_operations set cost_per_unit = 1 where key = 'shopee_product'");
     await sql("update api_operations set cost_per_unit = 5 where key = 'shopee_category_top'");
