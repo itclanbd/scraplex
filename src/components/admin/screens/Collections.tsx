@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { priceLabel, unitLabel } from "@/lib/site";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,41 +10,120 @@ import { ReadOnlyNote, StatusSelect, useDocAccess } from "../perms";
 import { SeoPreview } from "./Pages";
 import { guideFields, scraperFields } from "@/lib/cms/schemas";
 import {
-  errorMessage,
+  errorMessage, type ScraperSummary,
   useCreateGuideMutation, useCreateScraperMutation, useDeleteGuideMutation, useDeleteScraperMutation,
-  useGetGuideQuery, useGetScraperQuery, useListGuidesQuery, useListScrapersQuery, useSaveGuideMutation, useSaveScraperMutation,
+  useGetGuideQuery, useGetScraperQuery, useListGuidesQuery, useListScrapersQuery,
+  useReorderScrapersMutation, useSaveGuideMutation, useSaveScraperMutation,
 } from "@/lib/store/api";
-import { slugify } from "@/lib/util";
+import { reorderItems, slugify } from "@/lib/util";
 import type { Guide, Scraper } from "@/lib/types";
 
 /* ---------- Scrapers ---------- */
 export function ScrapersList() {
   const { data, isLoading, error, refetch } = useListScrapersQuery();
+  const [reorder, { isLoading: reordering }] = useReorderScrapersMutation();
+  const [items, setItems] = useState<ScraperSummary[]>([]);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
   const [creating, setCreating] = useState(false);
-  const { canCreate } = useDocAccess("scrapers");
+  const { canCreate, canPublish } = useDocAccess("scrapers");
+  const toast = useToast();
+
+  useEffect(() => { if (data) setItems(data); }, [data]);
+
+  const canReorder = canCreate && (canPublish || !items.some(s => s.status === "published"));
+  const nextSort = items.length ? Math.max(...items.map(s => Number(s.sort) || 0)) + 1 : 1;
+
+  async function commitOrder(next: ScraperSummary[]) {
+    if (next.map(s => s.id).join() === items.map(s => s.id).join()) return;
+    const prev = items;
+    setItems(next.map((s, idx) => ({ ...s, sort: idx + 1 })));
+    const r = await reorder(next.map(s => s.id));
+    if ("error" in r) {
+      setItems(prev);
+      toast(errorMessage(r.error), "err");
+    } else {
+      toast("Scraper order saved.");
+    }
+  }
+
+  function moveBy(index: number, delta: -1 | 1) {
+    const target = index + delta;
+    if (target < 0 || target >= items.length) return;
+    const next = [...items];
+    [next[index], next[target]] = [next[target], next[index]];
+    void commitOrder(next);
+  }
+
   return (
     <>
-      <Header title="Scrapers" sub="Each scraper gets its own page at /scrapers/<slug>, a card on the home page and a spot in the demo and pricing calculator." actions={canCreate ? <button className="a-btn primary" onClick={() => setCreating(true)}>New scraper</button> : null} />
+      <Header title="Scrapers" sub="Each scraper gets its own page at /scrapers/<slug>, a card on the home page and a spot in the demo and pricing calculator. Drag rows to reorder." actions={canCreate ? <button className="a-btn primary" onClick={() => setCreating(true)}>New scraper</button> : null} />
       <Card>
-        {isLoading ? <Loading /> : error ? <ErrorBox text={errorMessage(error)} retry={refetch} /> : !data?.length ? <Empty>No scrapers yet.</Empty> : (
+        {isLoading ? <Loading /> : error ? <ErrorBox text={errorMessage(error)} retry={refetch} /> : !items.length ? <Empty>No scrapers yet.</Empty> : (
           <table className="a-table">
-            <thead><tr><th>Scraper</th><th>Price</th><th>Order</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+            <thead><tr>{canReorder ? <th className="a-drag-col" aria-label="Reorder"></th> : null}<th>Scraper</th><th>Price</th><th>Order</th><th>Status</th><th>Updated</th><th></th></tr></thead>
             <tbody>
-              {data.map(s => (
-                <tr key={s.id}>
-                  <td><span className="a-row-ic">{s.icon_url ? <img src={s.icon_url} alt="" /> : null}</span><NextLink href={`/admin/scrapers/${s.id}`} className="a-strong">{s.name}</NextLink><div className="a-muted"><code>/scrapers/{s.slug}</code> · {s.cat_name}</div></td>
-                  <td>{priceLabel(s)} <span className="a-muted">{unitLabel(s)}</span>{s.run_on_platform ? <> <span className="a-badge s-new">Try now</span></> : null}</td>
-                  <td>{s.sort}</td>
-                  <td><Status value={s.status} /></td>
-                  <td className="a-muted">{timeAgo(s.updated_at)}</td>
-                  <td className="a-right"><a className="a-btn sm ghost" href={`/scrapers/${s.slug}`} target="_blank" rel="noopener">View ↗</a> <NextLink className="a-btn sm" href={`/admin/scrapers/${s.id}`}>Edit</NextLink></td>
-                </tr>
-              ))}
+              {items.map((s, idx) => {
+                const cls = [
+                  dragId === s.id ? "a-dragging" : "",
+                  dropTarget?.id === s.id ? (dropTarget.after ? "a-drop-after" : "a-drop-before") : "",
+                ].filter(Boolean).join(" ") || undefined;
+                return (
+                  <tr key={s.id} className={cls}
+                    draggable={canReorder && !reordering}
+                    onDragStart={e => {
+                      if (!canReorder || reordering) return;
+                      setDragId(s.id);
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("text/plain", s.id);
+                    }}
+                    onDragOver={e => {
+                      if (!canReorder || !dragId || dragId === s.id) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "move";
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const after = e.clientY - rect.top > rect.height / 2;
+                      if (dropTarget?.id !== s.id || dropTarget.after !== after) setDropTarget({ id: s.id, after });
+                    }}
+                    onDragLeave={e => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null) && dropTarget?.id === s.id) setDropTarget(null);
+                    }}
+                    onDrop={e => {
+                      if (!canReorder || !dragId) return;
+                      e.preventDefault();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const after = e.clientY - rect.top > rect.height / 2;
+                      const next = reorderItems(items, dragId, s.id, after);
+                      setDragId(null);
+                      setDropTarget(null);
+                      void commitOrder(next);
+                    }}
+                    onDragEnd={() => { setDragId(null); setDropTarget(null); }}>
+                    {canReorder ? <td className="a-drag-col"><span className="a-drag" title="Drag to reorder" aria-hidden="true">⋮⋮</span></td> : null}
+                    <td><span className="a-row-ic">{s.icon_url ? <img src={s.icon_url} alt="" /> : null}</span><NextLink href={`/admin/scrapers/${s.id}`} className="a-strong">{s.name}</NextLink><div className="a-muted"><code>/scrapers/{s.slug}</code> · {s.cat_name}</div></td>
+                    <td>{priceLabel(s)} <span className="a-muted">{unitLabel(s)}</span>{s.run_on_platform ? <> <span className="a-badge s-new">Try now</span></> : null}</td>
+                    <td>
+                      <span className="a-inline">
+                        <span>{s.sort}</span>
+                        {canReorder ? (
+                          <span className="f-tools">
+                            <button type="button" title="Move up" aria-label={`Move ${s.name} up`} disabled={reordering || idx === 0} onClick={() => moveBy(idx, -1)}>↑</button>
+                            <button type="button" title="Move down" aria-label={`Move ${s.name} down`} disabled={reordering || idx === items.length - 1} onClick={() => moveBy(idx, 1)}>↓</button>
+                          </span>
+                        ) : null}
+                      </span>
+                    </td>
+                    <td><Status value={s.status} /></td>
+                    <td className="a-muted">{timeAgo(s.updated_at)}</td>
+                    <td className="a-right"><a className="a-btn sm ghost" href={`/scrapers/${s.slug}`} target="_blank" rel="noopener">View ↗</a> <NextLink className="a-btn sm" href={`/admin/scrapers/${s.id}`}>Edit</NextLink></td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}
       </Card>
-      {creating ? <NewItem kind="scraper" onClose={() => setCreating(false)} /> : null}
+      {creating ? <NewItem kind="scraper" defaultSort={nextSort} onClose={() => setCreating(false)} /> : null}
     </>
   );
 }
@@ -54,7 +133,7 @@ export function ScraperEdit({ id }: { id: string }) {
   const [save] = useSaveScraperMutation();
   const [del] = useDeleteScraperMutation();
   const router = useRouter(), toast = useToast();
-  const { draft, setDraft, dirty, saving, save: doSave, reset } = useDraft<Scraper>(data, d => save({ ...d, price: Number(d.price) }) as any);
+  const { draft, setDraft, dirty, saving, save: doSave, reset } = useDraft<Scraper>(data, d => save({ ...d, price: Number(d.price), sort: Math.trunc(Number(d.sort)) || 0 }) as any);
   const acc = useDocAccess("scrapers", data?.status);
   if (isLoading || (!draft && !error)) return <Loading />;
   if (error || !draft) return <ErrorBox text={errorMessage(error)} retry={refetch} />;
@@ -164,8 +243,9 @@ function StatusControls({ acc, status, sort, href, onChange }: { acc: ReturnType
   );
 }
 
-function NewItem({ kind, onClose }: { kind: "scraper" | "guide"; onClose: () => void }) {
+function NewItem({ kind, defaultSort = 1, onClose }: { kind: "scraper" | "guide"; defaultSort?: number; onClose: () => void }) {
   const [title, setTitle] = useState(""), [slug, setSlug] = useState(""), [touched, setTouched] = useState(false);
+  const [sort, setSort] = useState(String(defaultSort));
   const [createScraper, s1] = useCreateScraperMutation();
   const [createGuide, s2] = useCreateGuideMutation();
   const router = useRouter(), toast = useToast();
@@ -173,7 +253,7 @@ function NewItem({ kind, onClose }: { kind: "scraper" | "guide"; onClose: () => 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const r = kind === "scraper"
-      ? await createScraper({ name: title, short_name: title, slug: sl, status: "draft", unit: "results", cat: "ecom", demo: { input: [], log: [], cols: [], sel: 0, wrap: -1, rows: [], result: "" } })
+      ? await createScraper({ name: title, short_name: title, slug: sl, status: "draft", sort: Math.trunc(Number(sort)) || 0, unit: "results", cat: "ecom", demo: { input: [], log: [], cols: [], sel: 0, wrap: -1, rows: [], result: "" } })
       : await createGuide({ title, slug: sl, status: "draft", date: new Date().toISOString().slice(0, 10), read_time: "5 min", body: "<p>Start writing…</p>" });
     if ("error" in r) toast(errorMessage(r.error), "err");
     else { toast(`${kind === "scraper" ? "Scraper" : "Guide"} created as a draft.`); router.push(`/admin/${kind}s/${r.data!.id}`); }
@@ -182,7 +262,8 @@ function NewItem({ kind, onClose }: { kind: "scraper" | "guide"; onClose: () => 
     <Modal title={kind === "scraper" ? "New scraper" : "New guide"} onClose={onClose}>
       <form className="f-grid" onSubmit={submit}>
         <label className="f-row wide"><span className="f-label">{kind === "scraper" ? "Name" : "Title"}</span><input className="f-in" autoFocus required value={title} onChange={e => setTitle(e.target.value)} /></label>
-        <label className="f-row wide"><span className="f-label">URL slug</span><input className="f-in" required value={sl} onChange={e => { setTouched(true); setSlug(e.target.value); }} /><small className="f-help">/{kind}s/{sl || "…"}. Starts as a draft.</small></label>
+        <label className={kind === "scraper" ? "f-row" : "f-row wide"}><span className="f-label">URL slug</span><input className="f-in" required value={sl} onChange={e => { setTouched(true); setSlug(e.target.value); }} /><small className="f-help">/{kind}s/{sl || "…"}. Starts as a draft.</small></label>
+        {kind === "scraper" ? <label className="f-row"><span className="f-label">Order</span><input className="f-in" type="number" step={1} value={sort} onChange={e => setSort(e.target.value)} /><small className="f-help">Lower numbers appear first on the site.</small></label> : null}
         <div className="a-actions wide"><button className="a-btn primary" disabled={s1.isLoading || s2.isLoading || !title}>Create</button></div>
       </form>
     </Modal>

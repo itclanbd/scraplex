@@ -91,6 +91,11 @@ export function validate(table: string, row: Record<string, unknown>, partial: b
   if ("status" in row && table !== "leads" && !["published", "draft"].includes(String(row.status))) return "Status must be published or draft.";
   if (table === "pages" && "sections" in row && !Array.isArray(row.sections)) return "Sections must be a list.";
   if (table === "guides" && need("date") && !/^\d{4}-\d{2}-\d{2}$/.test(String(row.date ?? ""))) return "Pick a date for the guide.";
+  if ("sort" in row) {
+    const n = Number(row.sort);
+    if (!Number.isFinite(n)) return "Order must be a number.";
+    row.sort = Math.trunc(n);
+  }
   return null;
 }
 
@@ -117,7 +122,9 @@ export function collection(table: Content) {
     async GET() {
       const ctx = await requirePerm(perm(table, "view")); if (ctx instanceof NextResponse) return ctx;
       const [col, asc] = ORDER[table];
-      const { data, error } = await ctx.supabase.from(table).select(LIST_COLS[table]).order(col, { ascending: asc });
+      let q = ctx.supabase.from(table).select(LIST_COLS[table]).order(col, { ascending: asc });
+      if (table === "scrapers") q = q.order("name", { ascending: true });
+      const { data, error } = await q;
       return error ? dbError(error) : json(data);
     },
     async POST(req: Request) {

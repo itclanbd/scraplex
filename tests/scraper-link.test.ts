@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { priceLabel, resolveScraperCosting, runLink, scraperCreditRate, unitLabel } from "../src/lib/site";
+import { reorderItems } from "../src/lib/util";
 import type { Scraper, Settings } from "../src/lib/types";
 
 const settings = { apify_base: "https://apify.com/x/" } as Settings;
@@ -32,4 +33,12 @@ test("record-based scraper costing resolves dynamically from cost_per_record or 
   const fallback = resolveScraperCosting({ ...ours, cost_per_record: null } as Scraper, 0.2);
   assert.equal(fallback.price, 0.2);
   assert.equal(priceLabel(fallback), "0.2 credit");
+});
+
+test("reorderItems moves an item before or after a target item", () => {
+  const list = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  assert.deepEqual(reorderItems(list, "a", "b", true).map(x => x.id), ["b", "a", "c"]);
+  assert.deepEqual(reorderItems(list, "c", "a", false).map(x => x.id), ["c", "a", "b"]);
+  assert.deepEqual(reorderItems(list, "a", "c", true).map(x => x.id), ["b", "c", "a"]);
+  assert.deepEqual(reorderItems(list, "b", "b", false).map(x => x.id), ["a", "b", "c"]);
 });

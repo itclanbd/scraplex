@@ -69,6 +69,10 @@ export const cmsApi = createApi({
       query: ({ id, ...body }) => ({ url: `scrapers/${id}`, method: "PUT", body }),
       invalidatesTags: (_r, _e, { id }) => [{ type: "Scraper", id }, { type: "Scraper", id: "LIST" }],
     }),
+    reorderScrapers: b.mutation<{ ok: true }, string[]>({
+      query: ids => ({ url: "scrapers/reorder", method: "PUT", body: { ids } }),
+      invalidatesTags: (_r, _e, ids) => [{ type: "Scraper", id: "LIST" }, ...ids.map(id => ({ type: "Scraper" as const, id }))],
+    }),
     deleteScraper: b.mutation<{ ok: true }, string>({ query: id => ({ url: `scrapers/${id}`, method: "DELETE" }), invalidatesTags: [{ type: "Scraper", id: "LIST" }, "Stats"] }),
 
     /* Guides */
@@ -153,7 +157,7 @@ export const {
   useGetMailQuery, useSaveMailMutation, useTestMailMutation,
   useGetMenusQuery, useSaveMenuMutation, useDeleteMenuMutation,
   useListPagesQuery, useGetPageQuery, useCreatePageMutation, useSavePageMutation, useDeletePageMutation,
-  useListScrapersQuery, useGetScraperQuery, useCreateScraperMutation, useSaveScraperMutation, useDeleteScraperMutation,
+  useListScrapersQuery, useGetScraperQuery, useCreateScraperMutation, useSaveScraperMutation, useReorderScrapersMutation, useDeleteScraperMutation,
   useListGuidesQuery, useGetGuideQuery, useCreateGuideMutation, useSaveGuideMutation, useDeleteGuideMutation,
   useListLeadsQuery, useUpdateLeadMutation, useDeleteLeadMutation,
   useGetProfileQuery, useSaveProfileMutation,

@@ -38,3 +38,15 @@ export const uid = () =>
 
 export const slugify = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+
+/** Move item `fromId` before or after `toId` in a list. */
+export function reorderItems<T extends { id: string }>(list: T[], fromId: string, toId: string, after: boolean): T[] {
+  const fromIdx = list.findIndex(x => x.id === fromId);
+  if (fromIdx < 0 || fromId === toId) return list;
+  const item = list[fromIdx];
+  const rest = list.filter((_, i) => i !== fromIdx);
+  const toIdx = rest.findIndex(x => x.id === toId);
+  if (toIdx < 0) return list;
+  const insertAt = after ? toIdx + 1 : toIdx;
+  return [...rest.slice(0, insertAt), item, ...rest.slice(insertAt)];
+}
