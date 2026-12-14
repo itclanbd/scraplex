@@ -1,6 +1,7 @@
 import { body, isUuid } from "@/lib/account";
 import { fail, json } from "@/lib/admin-api";
 import { billingRoute, must } from "@/lib/billing/admin";
+import { grantSignupCredits } from "@/lib/billing/service";
 import { createApiAccounts } from "@/lib/scraplex-api/accounts";
 import { after } from "next/server";
 
@@ -44,6 +45,7 @@ export const PUT = billingRoute("billing.manage", async ({ req, db, params, ctx 
   if (b.verify_email === true) {
     const { data, error } = await db.auth.admin.updateUserById(id, { email_confirm: true });
     if (error) return fail(error.message);
+    await grantSignupCredits(id);
     const email = data.user?.email;
     if (email) after(() => createApiAccounts(id, email));
   }

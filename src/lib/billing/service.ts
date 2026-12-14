@@ -50,3 +50,8 @@ export const usageStore: UsageStore = {
   start: (p_user, p_operation, p_units, p_params, p_request_key) => rpc("start_usage", { p_user, p_operation, p_units, p_params, p_request_key }),
   finish: (p_usage, r) => rpc("finish_usage", { p_usage, p_ok: r.ok, p_result: r.result, p_http: r.http, p_error: r.error, p_ms: r.ms, p_records: r.records ?? null }),
 };
+
+/** Grants default registration bonus credits once for a newly registered customer. */
+export async function grantSignupCredits(userId: string): Promise<void> {
+  await rpc("grant_signup_credits", { p_user: userId }).catch(() => {});
+}

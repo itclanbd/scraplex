@@ -8,7 +8,7 @@ import { Load, useSend, type Owned } from "./billing-bits";
 import { PaymentTable, SubscriptionTable, TxTable, UsageTable } from "./BillingTables";
 import { fmtCredits, money, roundCredits, type OperationPrice, type Payment, type Plan, type ScraperCosting, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
 
-interface Overview { customers: number; pending_payments: number; active_subscriptions: number; credits_outstanding: number; calls_24h: number; failures_24h: number; payment_instructions: string }
+interface Overview { customers: number; pending_payments: number; active_subscriptions: number; credits_outstanding: number; calls_24h: number; failures_24h: number; payment_instructions: string; signup_credits: number }
 const TABS = ["Payments", "Subscriptions", "Plans", "Credit history", "Prices", "Stripe"] as const;
 
 export function BillingScreen() {
@@ -57,8 +57,36 @@ function Plans() {
         )}</Load>
       </Card>
       {editing ? <PlanEditor plan={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
-      <Instructions />
+      <Load<Overview> path="overview">{o => (
+        <>
+          <SignupCreditsForm initial={o.signup_credits ?? 10} />
+          <InstructionsForm initial={o.payment_instructions} />
+        </>
+      )}</Load>
     </>
+  );
+}
+
+function SignupCreditsForm({ initial }: { initial: number }) {
+  const [value, setValue] = useState(String(initial));
+  const manage = useCan()("billing.manage");
+  const [send, busy] = useSend();
+  useEffect(() => { setValue(String(initial)); }, [initial]);
+  const dirty = value !== String(initial);
+  return (
+    <Card title="Welcome credits on registration">
+      <p className="a-muted" style={{ marginTop: 0 }}>Default credits given once to each new customer upon registration. Set to 0 to disable.</p>
+      <form className="a-actions" onSubmit={e => {
+        e.preventDefault();
+        if (manage && value !== "" && dirty) void send("PUT", "overview", { signup_credits: Number(value) }, "Registration credits saved.");
+      }}>
+        <label className="a-inline">
+          <span>Credits</span>
+          <input className="f-in a-num" type="number" min={0} step={0.001} aria-label="Welcome credits on registration" value={value} readOnly={!manage} onChange={e => setValue(e.target.value)} />
+        </label>
+        {manage ? <button className="a-btn primary" disabled={busy || !dirty || value === ""}>Save</button> : null}
+      </form>
+    </Card>
   );
 }
 
@@ -98,13 +126,11 @@ function PlanEditor({ plan, onClose }: { plan: Plan | null; onClose: () => void 
   );
 }
 
-function Instructions() {
-  return <Load<Overview> path="overview">{o => <InstructionsForm initial={o.payment_instructions} />}</Load>;
-}
 function InstructionsForm({ initial }: { initial: string }) {
   const [text, setText] = useState(initial);
   const manage = useCan()("billing.manage");
   const [send, busy] = useSend();
+  useEffect(() => { setText(initial); }, [initial]);
   return (
     <Card title="How customers pay">
       <p className="a-muted" style={{ marginTop: 0 }}>Shown when someone buys a plan: your bank or mobile wallet details, and what to use as the reference.</p>

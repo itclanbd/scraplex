@@ -1,4 +1,5 @@
 import { NextResponse, after } from "next/server";
+import { grantSignupCredits } from "@/lib/billing/service";
 import { createApiAccounts } from "@/lib/scraplex-api/accounts";
 import { serverClient } from "@/lib/supabase/server";
 
@@ -12,9 +13,12 @@ export async function GET(req: Request) {
     const supabase = await serverClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      // A customer arriving from the confirmation email gets their API accounts, without waiting for them.
+      // A customer arriving from the confirmation email gets welcome credits and their API accounts.
       const user = data.user;
-      if (safeNext.startsWith("/account") && user?.email) after(() => createApiAccounts(user.id, user.email!));
+      if (safeNext.startsWith("/account") && user) {
+        await grantSignupCredits(user.id);
+        if (user.email) after(() => createApiAccounts(user.id, user.email!));
+      }
       return NextResponse.redirect(new URL(safeNext, url.origin));
     }
   }

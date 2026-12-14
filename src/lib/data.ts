@@ -41,6 +41,14 @@ export const getDefaultCostPerRecord = cache(async (): Promise<number> => {
   return Number.isFinite(n) && n >= 0 ? n : 0.1;
 });
 
+export const getSignupCredits = cache(async (): Promise<number> => {
+  if (!hasSupabase) return 10;
+  const { data, error } = await publicClient().rpc("public_signup_credits");
+  if (error || data == null) return 0;
+  const n = Number(data);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 1000) / 1000 : 0;
+});
+
 export const getScrapers = cache(async (): Promise<Scraper[]> => {
   const defaultRate = await getDefaultCostPerRecord();
   if (!hasSupabase) return seedScrapers.map(s => resolveScraperCosting(s, defaultRate));

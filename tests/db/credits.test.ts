@@ -262,3 +262,40 @@ test("per-scraper record costing updates scraper, operations, and settles by ret
     await sql("update api_operations set cost_per_unit = 5 where key = 'shopee_category_top'");
   }
 });
+
+test("registration grants configurable default credits once to new customers only", async () => {
+  assert.equal(Number(await sql("select public_signup_credits()")), 10);
+
+  // Parallel calls for one newly registered customer grant 10 once.
+  const u1 = await customer();
+  await Promise.all(Array.from({ length: 5 }, () => sql(`select grant_signup_credits('${u1}')`)));
+  assert.equal(await balance(u1), 10);
+  assert.equal(await sql(`select count(*) || ' ' || min(type) from credit_transactions where user_id = '${u1}'`), "1 signup_bonus");
+
+  // Tampering with signup_bonus_granted as the signed-in customer is ignored by protect_profile_role.
+  await sql(as(u1, `update profiles set signup_bonus_granted = false where id = '${u1}'`));
+  assert.equal(await sql(`select signup_bonus_granted from profiles where id = '${u1}'`), "t");
+  await fails(as(u1, `select grant_signup_credits('${u1}')`), /permission denied/);
+
+  // Changing signup_credits dynamically applies to new registrations.
+  await sql("update billing_settings set signup_credits = 25.5 where id = 1");
+  const u2 = await customer();
+  await sql(`select grant_signup_credits('${u2}')`);
+  assert.equal(await balance(u2), 25.5);
+  // Existing customer u1 is unaffected even if called again.
+  await sql(`select grant_signup_credits('${u1}')`);
+  assert.equal(await balance(u1), 10);
+
+  // Setting to 0 disables signup credits; staff and suspended users never receive them.
+  await sql("update billing_settings set signup_credits = 0 where id = 1");
+  const u3 = await customer();
+  await sql(`select grant_signup_credits('${u3}')`);
+  assert.equal(await balance(u3), 0);
+
+  await sql("update billing_settings set signup_credits = 10 where id = 1");
+  const staff = await customer();
+  await sql(`update profiles set role = 'editor', is_customer = false where id = '${staff}'`);
+  await sql(`select grant_signup_credits('${staff}')`);
+  assert.equal(await balance(staff), 0);
+  await sql(`delete from profiles where id = '${staff}'`);
+});

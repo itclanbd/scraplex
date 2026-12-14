@@ -2,10 +2,11 @@
 import { useState } from "react";
 import NextLink from "next/link";
 import { browserClient } from "@/lib/supabase/browser";
+import { fmtCredits } from "@/lib/billing/types";
 
 type Mode = "signin" | "signup" | "reset";
 
-export function SignForm({ initial, next, siteName, brandMark }: { initial: "signin" | "signup"; next: string; siteName: string; brandMark: string }) {
+export function SignForm({ initial, next, siteName, brandMark, signupCredits = 0 }: { initial: "signin" | "signup"; next: string; siteName: string; brandMark: string; signupCredits?: number }) {
   const [mode, setMode] = useState<Mode>(initial);
   const [name, setName] = useState(""), [email, setEmail] = useState(""), [password, setPassword] = useState("");
   const [error, setError] = useState(""), [busy, setBusy] = useState(false), [sent, setSent] = useState("");
@@ -45,6 +46,9 @@ export function SignForm({ initial, next, siteName, brandMark }: { initial: "sig
       <form className="lg-card" onSubmit={submit}>
         <div className="a-brand lg-brand"><span className="a-mark">{brandMark || siteName.slice(0, 2)}</span><span>{siteName}<small>My account</small></span></div>
         <h1>{mode === "signin" ? "Sign in" : mode === "signup" ? "Create an account" : "Reset your password"}</h1>
+        {mode === "signup" && signupCredits > 0 && !sent ? (
+          <p className="a-ok" style={{ margin: 0 }}>Includes {fmtCredits(signupCredits)} free credit{signupCredits === 1 ? "" : "s"} upon registration.</p>
+        ) : null}
         {sent ? <p className="a-ok">{sent}</p> : (
           <>
             {mode === "signup" ? <label className="f-row"><span className="f-label">Name</span><input className="f-in" required maxLength={120} autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></label> : null}

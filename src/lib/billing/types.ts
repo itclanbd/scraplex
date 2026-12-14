@@ -14,7 +14,7 @@ export interface Subscription {
 }
 export interface Account { user_id: string; balance: number; purchased: number; consumed: number }
 export interface Transaction {
-  id: number; user_id: string; type: "purchase" | "usage" | "usage_adjust" | "refund" | "admin_add" | "admin_deduct";
+  id: number; user_id: string; type: "purchase" | "usage" | "usage_adjust" | "refund" | "signup_bonus" | "admin_add" | "admin_deduct";
   amount: number; balance_after: number; reason: string; payment_id: string | null; subscription_id: string | null; usage_id: string | null; created_at: string;
 }
 export interface Usage {
@@ -33,7 +33,7 @@ export interface ScraperCosting {
 }
 
 export const TX_LABELS: Record<Transaction["type"], string> = {
-  purchase: "Plan purchase", usage: "API call", usage_adjust: "Extra records", refund: "Refund", admin_add: "Added by admin", admin_deduct: "Removed by admin",
+  purchase: "Plan purchase", usage: "API call", usage_adjust: "Extra records", refund: "Refund", signup_bonus: "Welcome bonus", admin_add: "Added by admin", admin_deduct: "Removed by admin",
 };
 
 /** A subscription stays 'active' in the table until the next purchase, so check the date too. */
