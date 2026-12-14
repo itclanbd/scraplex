@@ -214,3 +214,37 @@ test("customers can't record Stripe payments or read the keys", async () => {
   await fails(as(u, `select record_stripe_payment('cs_x_123', '${u}', '${plan}', 'Starter', 1000, 'month', 9, 'USD')`), /permission denied/);
   await fails(as(u, "select secret_key from stripe_settings"), /permission denied/);
 });
+
+test("per-scraper record costing updates scraper, operations, and settles by returned records", async () => {
+  const u = await customer();
+  await grant(u, 20);
+  await sql("update api_operations set enabled = true where key = 'shopee_seller_top'");
+  try {
+    await sql("select set_scraper_costing('shopee-scraper', 0.2, 'product')");
+    assert.equal(
+      await sql("select string_agg(key || '=' || cost_per_unit, ',' order by key) from api_operations where scraper_slug = 'shopee-scraper'"),
+      "shopee_category_top=12.0,shopee_product=0.2,shopee_seller_top=4.0"
+    );
+    assert.equal(await sql("select price || ' ' || cost_per_record || ' ' || unit from scrapers where slug = 'shopee-scraper'"), "0.20 0.2 product");
+
+    // Category top reserves 12.0 for 60 records/page, but only 25 records come back -> settles at 5.0 credits.
+    const cat = await start(u, 1, randomUUID(), "shopee_category_top");
+    assert.equal(cat.balance, 8);
+    const doneCat = await sql(`select finish_usage('${cat.usage.id}', true, '{"items":[]}'::jsonb, 200, '', 10, 25)`).then(JSON.parse);
+    assert.equal(doneCat.balance, 15);
+    assert.equal(doneCat.usage.cost, 5);
+    assert.equal(doneCat.usage.records, 25);
+
+    // Seller top reserves 4.0 for 20 records, and 25 come back -> charges extra 1.0 -> 5.0 total.
+    const sel = await start(u, 1, randomUUID(), "shopee_seller_top");
+    assert.equal(sel.balance, 11);
+    const doneSel = await sql(`select finish_usage('${sel.usage.id}', true, '[]'::jsonb, 200, '', 10, 25)`).then(JSON.parse);
+    assert.equal(doneSel.balance, 10);
+    assert.equal(doneSel.usage.cost, 5);
+    assert.equal(doneSel.usage.records, 25);
+  } finally {
+    await sql("select set_scraper_costing('shopee-scraper', 0.1, 'product')");
+    await sql("update api_operations set cost_per_unit = 1 where key = 'shopee_product'");
+    await sql("update api_operations set cost_per_unit = 5 where key = 'shopee_category_top'");
+  }
+});

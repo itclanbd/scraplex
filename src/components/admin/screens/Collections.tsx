@@ -67,6 +67,13 @@ export function ScraperEdit({ id }: { id: string }) {
       <div className="a-split">
         <div className="a-split-main"><ReadOnly value={!acc.canEdit}><Card><SchemaForm fields={scraperFields} value={draft} onChange={v => setDraft(v as Scraper)} /></Card></ReadOnly></div>
         <div className="a-split-side">
+          {draft.run_on_platform ? (
+            <Card title="Record credit costing">
+              <p style={{ marginTop: 0 }}><b>{draft.cost_per_record != null ? `${draft.cost_per_record} credit${Number(draft.cost_per_record) <= 1 ? "" : "s"}` : "Default rate"}</b> per {draft.unit || "record"}</p>
+              <p className="a-muted">Loaded dynamically everywhere on the site and in customer runs.</p>
+              <NextLink className="a-btn sm" href="/admin/billing">Change in Billing → Prices</NextLink>
+            </Card>
+          ) : null}
           <Card title="Search preview"><SeoPreview title={draft.seo_title || `${draft.name} | Scraplex`} desc={draft.seo_description || draft.short} path={`/scrapers/${draft.slug}`} /></Card>
           {acc.canDelete ? <Card title="Danger zone">
             <button className="a-btn danger" onClick={async () => {

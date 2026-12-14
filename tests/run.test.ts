@@ -8,7 +8,7 @@ function store(replayed = false) {
   const usage = { id: "u1", status: "pending", cost: 1 } as any;
   const s: UsageStore = {
     start: async (...a) => { log.push(["start", ...a]); return { replayed, balance: 9, usage }; },
-    finish: async (id, r) => { log.push(["finish", id, r.ok, r.error]); return { balance: r.ok ? 9 : 10, usage: { ...usage, status: r.ok ? "success" : "failed", error: r.error, result: r.result } }; },
+    finish: async (id, r) => { log.push(["finish", id, r.ok, r.error, r.records]); return { balance: r.ok ? 9 : 10, usage: { ...usage, status: r.ok ? "success" : "failed", error: r.error, result: r.result, records: r.records } }; },
   };
   return { s, log };
 }
@@ -51,4 +51,14 @@ test("a repeated request key doesn't call the API again", async () => {
   let called = 0;
   const r = await runOperation({ store: s, call: async () => ++called }, "user", "shopee_product", input, key);
   assert.equal(called, 0); assert.equal(log.length, 1); assert.equal(r.status, 409);
+});
+
+test("counts returned records for single and list results", async () => {
+  const { s, log } = store();
+  await runOperation({ store: s, call: async () => ({ title: "one" }) }, "user", "shopee_product", input, key);
+  assert.equal(log[1][4], 1);
+
+  const cat = store();
+  await runOperation({ store: cat.s, call: async () => ({ items: [{ id: 1 }, { id: 2 }, { id: 3 }] }) }, "user", "shopee_category_top", { country: "sg", category_id: "123", pages: 1 }, key);
+  assert.equal(cat.log[1][4], 3);
 });

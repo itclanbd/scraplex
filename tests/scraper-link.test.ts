@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { priceLabel, runLink, unitLabel } from "../src/lib/site";
-import type { Settings } from "../src/lib/types";
+import { priceLabel, resolveScraperCosting, runLink, scraperCreditRate, unitLabel } from "../src/lib/site";
+import type { Scraper, Settings } from "../src/lib/types";
 
 const settings = { apify_base: "https://apify.com/x/" } as Settings;
 const apify = { slug: "a-scraper", apify_url: "", price: 0.5, unit: "ads", run_on_platform: false };
@@ -18,4 +18,18 @@ test("a platform scraper says Try now, stays on the site and is priced in credit
   assert.equal(priceLabel(ours), "1 credit");
   assert.equal(priceLabel({ ...ours, price: 5 }), "5 credits");
   assert.equal(unitLabel(ours), "per product");
+});
+
+test("record-based scraper costing resolves dynamically from cost_per_record or default", () => {
+  const s = { ...ours, price: 1, unit: "10 products", cost_per_record: 0.3 } as Scraper;
+  const resolved = resolveScraperCosting(s, 0.1);
+  assert.equal(resolved.price, 0.3);
+  assert.equal(resolved.unit, "product");
+  assert.equal(priceLabel(resolved), "0.3 credit");
+  assert.equal(unitLabel(resolved), "per product");
+  assert.equal(scraperCreditRate(resolved), 0.3);
+
+  const fallback = resolveScraperCosting({ ...ours, cost_per_record: null } as Scraper, 0.2);
+  assert.equal(fallback.price, 0.2);
+  assert.equal(priceLabel(fallback), "0.2 credit");
 });

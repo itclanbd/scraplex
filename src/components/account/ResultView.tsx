@@ -1,20 +1,8 @@
 "use client";
 import { useState } from "react";
+import { rowsOf, type Row } from "@/lib/scraplex-api/records";
 
-type Row = Record<string, unknown>;
-const isRow = (v: unknown): v is Row => !!v && typeof v === "object" && !Array.isArray(v);
 const cell = (v: unknown) => (v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
-
-/** The list inside an API answer, or the answer itself as one row. */
-function rowsOf(result: unknown): Row[] {
-  if (Array.isArray(result)) return result.filter(isRow);
-  if (!isRow(result)) return [];
-  for (const v of Object.values(result)) {
-    if (Array.isArray(v) && v.length && v.every(isRow)) return v;
-    if (isRow(v)) { const inner = Object.values(v).find(x => Array.isArray(x) && x.length && x.every(isRow)); if (inner) return inner as Row[]; }
-  }
-  return [result];
-}
 
 function csv(rows: Row[], cols: string[]) {
   // Scraped text can start like a spreadsheet formula; the apostrophe stops it running.

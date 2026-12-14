@@ -89,7 +89,7 @@ export function UsageTable({ list }: { list: (Usage & Partial<Owned>)[] }) {
           <td>{operationByKey(u.operation)?.title || u.operation}</td>
           <td className="a-clip" title={JSON.stringify(u.params)}>{Object.values(u.params || {}).join(" · ")}</td>
           <td><Status value={u.status} />{u.error ? <div className="a-muted">{u.http_status && u.http_status >= 400 ? `${u.http_status}: ` : ""}{u.error}</div> : null}</td>
-          <td>{u.status === "failed" ? 0 : u.cost}</td>
+          <td>{u.status === "failed" ? 0 : u.cost}{u.records != null && u.status !== "failed" ? <div className="a-muted">{u.records} record{u.records === 1 ? "" : "s"}</div> : null}</td>
         </tr>
       ))}</tbody>
     </table>

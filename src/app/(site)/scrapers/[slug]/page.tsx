@@ -80,7 +80,12 @@ export default async function ScraperPage({ params }: Props) {
                 </div>
               </div>
             </div>
-            <div className="facts">{s.facts.map((f, i) => <div key={i} className="fact"><span>{f.label}</span><b>{f.value}</b></div>)}</div>
+            <div className="facts">{s.facts.map((f, i) => {
+              const val = ours && f.label.trim().toLowerCase() === "price"
+                ? `${priceLabel(s)} ${unitLabel(s)}`
+                : fill(f.value, { price: priceLabel(s), unit: unitLabel(s), name: s.short_name || s.name });
+              return <div key={i} className="fact"><span>{f.label}</span><b>{val}</b></div>;
+            })}</div>
           </div>
         </section>
 
@@ -91,7 +96,7 @@ export default async function ScraperPage({ params }: Props) {
               <h2>{fill(T.demo_title, vars)}</h2>
               <p className="lede">{T.demo_lede}</p>
             </div>
-            <DemoConsole scrapers={[{ slug: s.slug, name: s.name, short_name: s.short_name, cat: s.cat, price: s.price, unit: s.unit, run_on_platform: s.run_on_platform, icon_url: s.icon_url, demo: s.demo }]} loop />
+            <DemoConsole scrapers={[{ slug: s.slug, name: s.name, short_name: s.short_name, cat: s.cat, price: s.price, unit: s.unit, run_on_platform: s.run_on_platform, cost_per_record: s.cost_per_record, icon_url: s.icon_url, demo: s.demo }]} loop />
             <p className="picker-note" style={{ marginTop: 12 }}>{T.demo_note}</p>
           </div>
         </section>

@@ -2,11 +2,12 @@
    Storage and the API call are passed in, so the flow can be tested on its own. */
 import { operationByKey, type Operation } from "../scraplex-api/operations";
 import { ApiError } from "../scraplex-api/client";
+import { countRecords } from "../scraplex-api/records";
 import type { Usage } from "./types";
 
 export interface UsageStore {
   start(userId: string, operation: string, units: number, params: object, requestKey: string): Promise<{ replayed: boolean; balance: number; usage: Usage }>;
-  finish(usageId: string, r: { ok: boolean; result: unknown; http: number | null; error: string; ms: number }): Promise<{ balance: number; usage: Usage }>;
+  finish(usageId: string, r: { ok: boolean; result: unknown; http: number | null; error: string; ms: number; records?: number }): Promise<{ balance: number; usage: Usage }>;
 }
 export interface RunDeps {
   store: UsageStore;
@@ -18,6 +19,7 @@ export type RunResult = { status: number; error?: string; balance?: number; usag
 function emptyReason(result: unknown): string {
   const r = result as { success?: boolean; message?: unknown; error?: unknown; items?: unknown } | null;
   if (!r || typeof r !== "object") return "No results were returned.";
+  if (Array.isArray(r) && !r.length) return "No results were found for that search.";
   if (r.success === false) return String(r.message || r.error || "The API couldn't complete the request.");
   if (Array.isArray(r.items) && !r.items.length) return "No results were found for that search.";
   return "";
@@ -46,6 +48,7 @@ export async function runOperation(deps: RunDeps, userId: string, key: string, i
     if (e instanceof ApiError) { http = e.status ?? null; error = e.message; }
     else { http = null; error = "The request failed unexpectedly."; console.error("[api] call failed:", e); }
   }
-  const done = await deps.store.finish(begun.usage.id, { ok: !error, result: error ? null : result, http, error, ms: Date.now() - t0 });
+  const records = error ? 0 : countRecords(result);
+  const done = await deps.store.finish(begun.usage.id, { ok: !error, result: error ? null : result, http, error, ms: Date.now() - t0, records });
   return error ? { status: 502, error, balance: done.balance, usage: done.usage } : { status: 200, balance: done.balance, usage: done.usage };
 }

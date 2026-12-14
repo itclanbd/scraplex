@@ -14,18 +14,26 @@ export interface Subscription {
 }
 export interface Account { user_id: string; balance: number; purchased: number; consumed: number }
 export interface Transaction {
-  id: number; user_id: string; type: "purchase" | "usage" | "refund" | "admin_add" | "admin_deduct";
+  id: number; user_id: string; type: "purchase" | "usage" | "usage_adjust" | "refund" | "admin_add" | "admin_deduct";
   amount: number; balance_after: number; reason: string; payment_id: string | null; subscription_id: string | null; usage_id: string | null; created_at: string;
 }
 export interface Usage {
-  id: string; user_id: string; operation: string; params: Record<string, unknown>; cost: number;
+  id: string; user_id: string; operation: string; params: Record<string, unknown>; cost: number; records?: number | null;
   status: "pending" | "success" | "failed"; http_status: number | null; error: string; result?: unknown;
   duration_ms: number | null; created_at: string;
 }
-export interface OperationPrice { key: string; label: string; cost_per_unit: number; enabled: boolean }
+export interface OperationPrice {
+  key: string; label: string; cost_per_unit: number; enabled: boolean;
+  scraper_slug?: string | null; records_per_unit?: number; record_based?: boolean;
+  cost_per_record?: number | null; scraper_name?: string; record_unit?: string;
+}
+export interface ScraperCosting {
+  slug: string; name: string; short_name: string; unit: string;
+  run_on_platform: boolean; cost_per_record: number | null; effective_cost_per_record: number;
+}
 
 export const TX_LABELS: Record<Transaction["type"], string> = {
-  purchase: "Plan purchase", usage: "API call", refund: "Refund", admin_add: "Added by admin", admin_deduct: "Removed by admin",
+  purchase: "Plan purchase", usage: "API call", usage_adjust: "Extra records", refund: "Refund", admin_add: "Added by admin", admin_deduct: "Removed by admin",
 };
 
 /** A subscription stays 'active' in the table until the next purchase, so check the date too. */

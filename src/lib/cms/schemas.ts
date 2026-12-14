@@ -330,7 +330,7 @@ export const scraperFields: Field[] = [
   { name: "short", label: "One-line summary", type: "textarea", wide: true },
   { name: "intro", label: "Intro paragraph", type: "textarea", wide: true },
   { name: "run_on_platform", label: "Run on Scraplex (Try now)", type: "boolean", help: "On: visitors run it here and pay with credits. Off: it runs on Apify." },
-  { name: "price", label: "Price shown", type: "number", help: "Apify: US dollars per 1,000. Run on Scraplex: credits per unit. What's actually charged is set under Billing → Prices." },
+  { name: "price", label: "Price shown", type: "number", help: "Apify: US dollars per 1,000. Run on Scraplex: loaded dynamically from Billing → Prices (per-record credit costing)." },
   { name: "unit", label: "Unit", type: "text", help: "results, reviews…" },
   { name: "cat", label: "Category key", type: "text", help: "ecom, social or local (sets the colour)." },
   { name: "cat_name", label: "Category name", type: "text" },

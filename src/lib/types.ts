@@ -101,6 +101,8 @@ export interface Scraper {
   apify_url: string;
   /** Run on Scraplex with credits ("Try now") instead of on Apify. */
   run_on_platform: boolean;
+  /** Credits charged per scraped record when run on Scraplex (null = default rate). */
+  cost_per_record?: number | null;
   intro: string;
   facts: { label: string; value: string }[];
   field_groups: { group: string; fields: string }[];

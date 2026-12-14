@@ -22,9 +22,14 @@ export function RunPanel({ prices, balance: initial }: { prices: OperationPrice[
 
   const input = Object.fromEntries(op.fields.map(f => [f.name, values[key]?.[f.name] ?? f.default ?? ""]));
   const parsed = op.parse(input);
-  const price = prices.find(p => p.key === key)!.cost_per_unit;
+  const opPrice = prices.find(p => p.key === key)!;
+  const price = opPrice.cost_per_unit;
   const units = "units" in parsed ? parsed.units : Math.max(1, Math.trunc(Number(input.pages)) || 1);
   const cost = tenths(price * units);
+  const rpu = opPrice.records_per_unit || 1;
+  const isVariableRecords = opPrice.record_based !== false && rpu > 1;
+  const perRecord = opPrice.cost_per_record ?? tenths(price / rpu);
+  const recordUnit = opPrice.record_unit || "record";
   const set = (name: string, v: string) => setValues({ ...values, [key]: { ...input, [name]: v } });
 
   async function run(e: React.FormEvent) {
@@ -63,16 +68,22 @@ export function RunPanel({ prices, balance: initial }: { prices: OperationPrice[
             </label>
           ))}
           <div className="wide ac-run">
-            <span><b>Cost: {cost} credit{cost === 1 ? "" : "s"}</b> <span className="a-muted">({price} per {op.unit}) · Balance: {balance}</span></span>
+            <span>
+              {isVariableRecords ? (
+                <><b>Estimated max: {cost} credit{cost === 1 ? "" : "s"}</b> <span className="a-muted">({perRecord} per {recordUnit} · up to {rpu * units} {recordUnit}s) · Balance: {balance}</span></>
+              ) : (
+                <><b>Cost: {cost} credit{cost === 1 ? "" : "s"}</b> <span className="a-muted">({perRecord} per {op.unit}) · Balance: {balance}</span></>
+              )}
+            </span>
             {balance < cost ? <NextLink className="a-btn primary" href="/account/plans">Get more credits</NextLink>
-              : <button className="a-btn primary" disabled={busy}>{busy ? "Running…" : `Run for ${cost} credit${cost === 1 ? "" : "s"}`}</button>}
+              : <button className="a-btn primary" disabled={busy}>{busy ? "Running…" : isVariableRecords ? `Run (up to ${cost} credit${cost === 1 ? "" : "s"})` : `Run for ${cost} credit${cost === 1 ? "" : "s"}`}</button>}
           </div>
         </form>
         {busy ? <p className="a-loading"><span className="a-spin" />This can take a few minutes. Keep the page open.</p> : null}
         {error ? <p className="a-error" role="alert" style={{ marginTop: 14 }}>{error}</p> : null}
       </Card>
       {usage ? (
-        <Card title={`Results · ${usage.cost} credit${usage.cost === 1 ? "" : "s"} used · ${balance} left`}>
+        <Card title={`Results · ${usage.cost} credit${usage.cost === 1 ? "" : "s"} used${usage.records != null ? ` (${usage.records} record${usage.records === 1 ? "" : "s"})` : ""} · ${balance} left`}>
           <ResultView result={usage.result} name={usage.operation} />
         </Card>
       ) : null}

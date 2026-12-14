@@ -1,12 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, Empty, Header, Modal, Status } from "../ui";
 import { useCan, usePerms } from "../perms";
 import { StripeSettings } from "./Stripe";
 import { isAdminPerms } from "@/lib/permissions";
 import { Load, useSend, type Owned } from "./billing-bits";
 import { PaymentTable, SubscriptionTable, TxTable, UsageTable } from "./BillingTables";
-import { money, type OperationPrice, type Payment, type Plan, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
+import { money, tenths, type OperationPrice, type Payment, type Plan, type ScraperCosting, type Subscription, type Transaction, type Usage } from "@/lib/billing/types";
 
 interface Overview { customers: number; pending_payments: number; active_subscriptions: number; credits_outstanding: number; calls_24h: number; failures_24h: number; payment_instructions: string }
 const TABS = ["Payments", "Subscriptions", "Plans", "Credit history", "Prices", "Stripe"] as const;
@@ -116,22 +116,90 @@ function InstructionsForm({ initial }: { initial: string }) {
 
 function Prices() {
   return (
-    <Card title="Credits per operation">
-      <Load<OperationPrice[]> path="operations">{ops => <table className="a-table">
-        <thead><tr><th>Operation</th><th>Credits</th><th>Available</th><th></th></tr></thead>
-        <tbody>{ops.map(o => <PriceRow key={o.key} op={o} />)}</tbody>
-      </table>}</Load>
-    </Card>
+    <>
+      <Card title="Per-scraper record costing">
+        <Load<{ default_cost_per_record: number; scrapers: ScraperCosting[] }> path="scrapers">{data => <ScraperPricingTable data={data} />}</Load>
+      </Card>
+      <Card title="Credits per operation">
+        <p className="a-muted" style={{ marginTop: 0 }}>Synced automatically from each scraper&apos;s per-record rate when saved above, or adjust an individual operation here.</p>
+        <Load<OperationPrice[]> path="operations">{ops => <table className="a-table">
+          <thead><tr><th>Operation</th><th>Records / unit</th><th>Credits</th><th>Available</th><th></th></tr></thead>
+          <tbody>{ops.map(o => <PriceRow key={o.key} op={o} />)}</tbody>
+        </table>}</Load>
+      </Card>
+    </>
   );
 }
+
+function ScraperPricingTable({ data }: { data: { default_cost_per_record: number; scrapers: ScraperCosting[] } }) {
+  const manage = useCan()("billing.manage");
+  const [defRate, setDefRate] = useState(String(data.default_cost_per_record));
+  const [showAll, setShowAll] = useState(false);
+  const [send, busy] = useSend();
+  useEffect(() => { setDefRate(String(data.default_cost_per_record)); }, [data.default_cost_per_record]);
+  const list = showAll ? data.scrapers : data.scrapers.filter(s => s.run_on_platform);
+  const shown = list.length ? list : data.scrapers;
+  return (
+    <>
+      <div className="a-actions" style={{ marginBottom: 14, justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+        <label className="a-inline">
+          <span>Default credits per record</span>
+          <input className="f-in a-num" type="number" min={0} step={0.1} aria-label="Default credits per record" value={defRate} disabled={!manage} onChange={e => setDefRate(e.target.value)} />
+          {manage ? <button type="button" className="a-btn sm" disabled={busy || defRate === "" || defRate === String(data.default_cost_per_record)} onClick={() => send("PUT", "scrapers", { default_cost_per_record: Number(defRate) }, "Default rate saved.")}>Save default</button> : null}
+        </label>
+        <label className="f-check">
+          <input type="checkbox" checked={showAll} onChange={e => setShowAll(e.target.checked)} /> Show Apify scrapers too
+        </label>
+      </div>
+      {!shown.length ? <Empty>No scrapers yet.</Empty> : (
+        <table className="a-table">
+          <thead><tr><th>Scraper</th><th>Credits / record</th><th>Record unit</th><th>100 records</th><th></th></tr></thead>
+          <tbody>{shown.map(s => <ScraperPriceRow key={s.slug} scraper={s} defaultRate={data.default_cost_per_record} />)}</tbody>
+        </table>
+      )}
+    </>
+  );
+}
+
+function ScraperPriceRow({ scraper, defaultRate }: { scraper: ScraperCosting; defaultRate: number }) {
+  const manage = useCan()("billing.manage");
+  const initialCost = scraper.cost_per_record == null ? "" : String(scraper.cost_per_record);
+  const [cost, setCost] = useState(initialCost);
+  const [unit, setUnit] = useState(scraper.unit || "record");
+  const [send, busy] = useSend();
+  useEffect(() => {
+    setCost(scraper.cost_per_record == null ? "" : String(scraper.cost_per_record));
+    setUnit(scraper.unit || "record");
+  }, [scraper.cost_per_record, scraper.unit]);
+  const eff = cost === "" ? defaultRate : Number(cost);
+  const dirty = cost !== initialCost || unit.trim() !== (scraper.unit || "record");
+  return (
+    <tr>
+      <td>
+        <b>{scraper.name}</b>{scraper.run_on_platform ? <> <span className="a-badge s-new">Try now</span></> : null}
+        <div className="a-muted"><code>{scraper.slug}</code>{scraper.cost_per_record == null ? " · using default" : ""}</div>
+      </td>
+      <td><input className="f-in a-num" type="number" min={0} step={0.1} placeholder={String(defaultRate)} aria-label={`Credits per record for ${scraper.name}`} value={cost} disabled={!manage} onChange={e => setCost(e.target.value)} /></td>
+      <td><input className="f-in" style={{ maxWidth: 130 }} type="text" maxLength={40} aria-label={`Record unit for ${scraper.name}`} value={unit} disabled={!manage} onChange={e => setUnit(e.target.value)} /></td>
+      <td className="a-muted">{Number.isFinite(eff) ? `${tenths(eff * 100)} credits` : "—"}</td>
+      <td className="a-right">{manage ? <button className="a-btn sm" disabled={!dirty || busy} onClick={() => send("PUT", `scrapers/${scraper.slug}`, { cost_per_record: cost === "" ? null : Number(cost), unit: unit.trim() }, `${scraper.short_name || scraper.name} costing saved.`)}>Save</button> : null}</td>
+    </tr>
+  );
+}
+
 function PriceRow({ op }: { op: OperationPrice }) {
   const manage = useCan()("billing.manage");
   const [cost, setCost] = useState(String(op.cost_per_unit)), [enabled, setEnabled] = useState(op.enabled);
   const [send, busy] = useSend();
+  useEffect(() => {
+    setCost(String(op.cost_per_unit));
+    setEnabled(op.enabled);
+  }, [op.cost_per_unit, op.enabled]);
   const dirty = cost !== String(op.cost_per_unit) || enabled !== op.enabled;
   return (
     <tr>
-      <td>{op.label}</td>
+      <td>{op.label}{op.scraper_slug ? <div className="a-muted"><code>{op.scraper_slug}</code></div> : null}</td>
+      <td className="a-muted">{op.record_based === false ? "Fixed" : `${op.records_per_unit || 1} max`}</td>
       <td><input className="f-in a-num" type="number" min={0} step={0.1} aria-label={`Credits for ${op.label}`} value={cost} disabled={!manage} onChange={e => setCost(e.target.value)} /></td>
       <td><label className="f-check"><input type="checkbox" checked={enabled} disabled={!manage} onChange={e => setEnabled(e.target.checked)} /> On</label></td>
       <td className="a-right">{manage ? <button className="a-btn sm" disabled={!dirty || busy || cost === ""} onClick={() => send("PUT", `operations/${op.key}`, { cost_per_unit: Number(cost), enabled })}>Save</button> : null}</td>

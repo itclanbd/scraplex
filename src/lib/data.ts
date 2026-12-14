@@ -3,6 +3,7 @@ import { cache } from "react";
 import { hasSupabase } from "./supabase/env";
 import { publicClient } from "./supabase/public";
 import { seedGuides, seedMenus, seedPages, seedScrapers, seedSettings } from "./seed";
+import { resolveScraperCosting } from "./site";
 import { deepMerge } from "./util";
 import type { Guide, Menu, Page, Scraper, Settings, SiteData } from "./types";
 
@@ -32,11 +33,20 @@ export const getMenus = cache(async (): Promise<Record<string, Menu>> => {
   return Object.fromEntries(list.map(m => [m.key, m]));
 });
 
+export const getDefaultCostPerRecord = cache(async (): Promise<number> => {
+  if (!hasSupabase) return 0.1;
+  const { data, error } = await publicClient().rpc("public_default_cost_per_record");
+  if (error || data == null) return 0.1;
+  const n = Number(data);
+  return Number.isFinite(n) && n >= 0 ? n : 0.1;
+});
+
 export const getScrapers = cache(async (): Promise<Scraper[]> => {
-  if (!hasSupabase) return seedScrapers;
+  const defaultRate = await getDefaultCostPerRecord();
+  if (!hasSupabase) return seedScrapers.map(s => resolveScraperCosting(s, defaultRate));
   const { data, error } = await publicClient().from("scrapers").select("*").eq("status", "published").order("sort").order("name");
   if (error) fail("scrapers", error);
-  return (data as Scraper[]).map(s => ({ ...s, price: Number(s.price) }));
+  return (data as Scraper[]).map(s => resolveScraperCosting(s, defaultRate));
 });
 
 export const getGuides = cache(async (): Promise<Guide[]> => {

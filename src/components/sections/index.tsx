@@ -77,7 +77,7 @@ function Plain({ secProps, children }: { secProps: Record<string, string>; child
 }
 
 const demoScrapers = (site: SiteData) =>
-  site.scrapers.map(s => ({ slug: s.slug, name: s.name, short_name: s.short_name, cat: s.cat, price: s.price, unit: s.unit, run_on_platform: s.run_on_platform, icon_url: s.icon_url, demo: s.demo }));
+  site.scrapers.map(s => ({ slug: s.slug, name: s.name, short_name: s.short_name, cat: s.cat, price: s.price, unit: s.unit, run_on_platform: s.run_on_platform, cost_per_record: s.cost_per_record, icon_url: s.icon_url, demo: s.demo }));
 
 const RENDER: Record<string, (p: P) => React.ReactNode> = {
   home_hero: ({ d, secProps }) => <HomeHero d={d} secProps={secProps} />,
@@ -173,7 +173,11 @@ const RENDER: Record<string, (p: P) => React.ReactNode> = {
 
   pricing_calc: ({ d, site, secProps }) => (
     <PricingCalc d={d} secProps={secProps}
-      scrapers={site.scrapers.filter(s => !s.run_on_platform).map(s => ({ slug: s.slug, cat: s.cat, price: s.price, calc_label: s.calc_label || s.short_name, compare_label: s.compare_label || s.short_name, calc_tip: s.calc_tip }))} />
+      scrapers={site.scrapers.map(s => ({
+        slug: s.slug, cat: s.cat, price: s.price, unit: s.unit, run_on_platform: s.run_on_platform, cost_per_record: s.cost_per_record,
+        calc_label: s.calc_label || s.short_name, compare_label: s.compare_label || s.short_name,
+        calc_tip: s.calc_tip || (s.run_on_platform ? "Billed per record returned. Failed or empty runs are refunded." : ""),
+      }))} />
   ),
 
   pipeline: ({ d, secProps }) => (

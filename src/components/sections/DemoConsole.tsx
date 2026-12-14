@@ -6,19 +6,18 @@ import { useEffect, useRef, useState } from "react";
 import { Lex } from "../site/Lex";
 import { Img } from "../site/Img";
 import { reduceMotion, say, sleep } from "@/lib/lex";
-import { priceLabel, unitLabel } from "@/lib/site";
+import { priceLabel, scraperCreditRate, unitLabel } from "@/lib/site";
 import { esc, fmtNum } from "@/lib/util";
 import type { DemoData } from "@/lib/types";
 
 export interface DemoScraper {
-  slug: string; name: string; short_name: string; cat: string; price: number; unit: string; run_on_platform: boolean; icon_url: string; demo: DemoData;
+  slug: string; name: string; short_name: string; cat: string; price: number; unit: string; run_on_platform: boolean; cost_per_record?: number | null; icon_url: string; demo: DemoData;
 }
 
 const CANCEL = Symbol("cancel");
-/* Both charge by the number of results: Apify in dollars, a platform run in credits. */
+/* Both charge by the number of results: Apify in dollars, a platform run in credits per record. */
 const costAt = (s: DemoScraper, n: number) => (s.run_on_platform
-  // "10 products" means the price buys ten of them.
-  ? (n ? priceLabel({ ...s, price: Math.round(n * s.price * 10 / (parseInt(s.unit, 10) || 1)) / 10 }) : "0 credits") : "$" + (n * s.price / 1000).toFixed(3));
+  ? (n ? priceLabel({ ...s, cost_per_record: Math.round(n * scraperCreditRate(s) * 10) / 10 }) : "0 credits") : "$" + (n * s.price / 1000).toFixed(3));
 const total = (s: DemoScraper) => s.demo.log.length ? s.demo.log[s.demo.log.length - 1].count : 0;
 const rel = (el: Element, box: Element) => { const a = el.getBoundingClientRect(), b = box.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height }; };
 

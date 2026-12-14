@@ -48,5 +48,5 @@ export async function rpc<T = unknown>(fn: string, args: Record<string, unknown>
 
 export const usageStore: UsageStore = {
   start: (p_user, p_operation, p_units, p_params, p_request_key) => rpc("start_usage", { p_user, p_operation, p_units, p_params, p_request_key }),
-  finish: (p_usage, r) => rpc("finish_usage", { p_usage, p_ok: r.ok, p_result: r.result, p_http: r.http, p_error: r.error, p_ms: r.ms }),
+  finish: (p_usage, r) => rpc("finish_usage", { p_usage, p_ok: r.ok, p_result: r.result, p_http: r.http, p_error: r.error, p_ms: r.ms, p_records: r.records ?? null }),
 };

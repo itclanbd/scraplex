@@ -13,7 +13,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
   const page = Math.max(1, Math.trunc(Number((await searchParams).page)) || 1), from = (page - 1) * SIZE;
   const [tx, usage, payments] = await Promise.all([
     supabase.from("credit_transactions").select("*").eq("user_id", userId).order("id", { ascending: false }).range(from, from + SIZE).then(r => rows<Transaction>(r)),
-    supabase.from("usage_logs").select("id, operation, cost, status, error, created_at").eq("user_id", userId).order("created_at", { ascending: false }).range(from, from + SIZE - 1).then(r => rows<Usage>(r)),
+    supabase.from("usage_logs").select("id, operation, cost, records, status, error, created_at").eq("user_id", userId).order("created_at", { ascending: false }).range(from, from + SIZE - 1).then(r => rows<Usage>(r)),
     supabase.from("payments").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(50).then(r => rows<Payment>(r)),
   ]);
   return (
@@ -24,7 +24,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
           <table className="a-table">
             <thead><tr><th>When</th><th>Operation</th><th>Status</th><th>Credits</th><th></th></tr></thead>
             <tbody>{usage.map(u => <tr key={u.id}><td>{stamp(u.created_at)}</td><td>{operationByKey(u.operation)?.title || u.operation}{u.error ? <div className="a-muted">{u.error}</div> : null}</td>
-              <td><Status value={u.status} /></td><td>{u.status === "failed" ? 0 : u.cost}</td><td className="a-right">{u.status === "success" ? <ViewResult id={u.id} /> : null}</td></tr>)}</tbody>
+              <td><Status value={u.status} /></td><td>{u.status === "failed" ? 0 : u.cost}{u.records != null && u.status !== "failed" ? <div className="a-muted">{u.records} record{u.records === 1 ? "" : "s"}</div> : null}</td><td className="a-right">{u.status === "success" ? <ViewResult id={u.id} /> : null}</td></tr>)}</tbody>
           </table>
         )}
       </Card>
