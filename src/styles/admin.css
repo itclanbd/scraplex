@@ -396,4 +396,23 @@ html:has(.a-body) { scroll-padding-bottom: 90px; }
 .ac-item-price { align-items: baseline; }
 .ac-item-price b { font-size: 16px; }
 .ac-item-price s { color: var(--a-muted); }
+.ac-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-height: 65vh; overflow-y: auto; }
+.ac-detail p { margin: 0; }
+.ac-detail h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--a-muted); }
+.ac-detail-top { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ac-detail-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ac-detail-info h3 { font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
+.ac-detail-info a { text-decoration: underline; }
+.ac-gallery-main { aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--a-sunk); }
+.ac-gallery-main img, .ac-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ac-thumbs { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; }
+.ac-thumbs button { flex: 0 0 54px; height: 54px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: var(--a-sunk); cursor: pointer; }
+.ac-thumbs button[aria-pressed="true"] { border-color: var(--a-mark); }
+.ac-facts { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--a-line); border-radius: 8px; overflow: hidden; font-size: 14px; }
+.ac-facts th, .ac-facts td { padding: 8px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--a-line); overflow-wrap: anywhere; }
+.ac-facts th { font-weight: 600; color: var(--a-muted); background: var(--a-sunk); }
+.ac-facts tbody th { width: 150px; }
+.ac-facts tr:last-child > * { border-bottom: 0; }
+.ac-desc { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font-size: 14px; }
+@media (max-width: 760px) { .ac-detail-top { grid-template-columns: minmax(0, 1fr); } .ac-facts tbody th { width: 110px; } }
 @media (max-width: 760px) { .ac-result thead { display: table-header-group; } .ac-result tr { display: table-row; } .ac-result td { border-bottom: 1px solid var(--a-line); padding: 8px; } }

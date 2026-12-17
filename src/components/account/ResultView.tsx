@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { productOf, type Product } from "@/lib/scraplex-api/products";
+import { detailOf, productOf, type Product, type ProductDetail } from "@/lib/scraplex-api/products";
 import { rowsOf, type Row } from "@/lib/scraplex-api/records";
 
 const cell = (v: unknown) => (v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
@@ -37,26 +37,67 @@ function ProductCard({ p }: { p: Product }) {
   );
 }
 
+const Facts = ({ title, rows }: { title: string; rows: [string, string][] }) => (rows.length ? (
+  <section><h4>{title}</h4><table className="ac-facts"><tbody>{rows.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table></section>
+) : null);
+
+function DetailView({ d }: { d: ProductDetail }) {
+  const [shot, setShot] = useState(0);
+  return (
+    <div className="ac-detail">
+      <div className="ac-detail-top">
+        <div className="ac-gallery">
+          {/* eslint-disable-next-line @next/next/no-img-element -- product pictures come from the marketplace's own servers */}
+          <div className="ac-gallery-main">{d.images[shot] ? <img src={d.images[shot]} alt={d.title} referrerPolicy="no-referrer" /> : null}</div>
+          {d.images.length > 1 ? <div className="ac-thumbs">{d.images.map((src, i) => (
+            <button key={src} type="button" aria-label={`Picture ${i + 1}`} aria-pressed={i === shot} onClick={() => setShot(i)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`${src}_tn`} alt="" loading="lazy" referrerPolicy="no-referrer" />
+            </button>
+          ))}</div> : null}
+        </div>
+        <div className="ac-detail-info">
+          <h3>{d.title}</h3>
+          <p className="ac-item-price"><b>{d.price}</b> {d.was ? <s>{d.was}</s> : null}</p>
+          {d.url ? <p><a href={d.url} target="_blank" rel="noreferrer">Open on Shopee ↗</a></p> : null}
+          <Facts title="Product" rows={d.product} />
+        </div>
+      </div>
+      {d.variations.length ? (
+        <section><h4>Variations</h4>
+          <table className="ac-facts"><thead><tr><th>Name</th><th>Price</th><th>Stock</th></tr></thead>
+            <tbody>{d.variations.map((v, i) => <tr key={i}><td>{v.name}</td><td>{v.price} {v.was ? <s className="a-muted">{v.was}</s> : null}</td><td>{v.inStock ? "In stock" : "Out of stock"}</td></tr>)}</tbody>
+          </table>
+        </section>
+      ) : null}
+      <Facts title="Shop" rows={d.shop} />
+      {d.description ? <section><h4>Description</h4><p className="ac-desc">{d.description}</p></section> : null}
+    </div>
+  );
+}
+
 export function ResultView({ result, name }: { result: unknown; name: string }) {
   const [chosen, setView] = useState<"cards" | "table" | "json">("cards");
-  const rows = rowsOf(result);
-  const products = rows.slice(0, 200).map(productOf).filter(p => p !== null);
+  // A details answer is one product; its variations list isn't the result.
+  const detail = detailOf(result);
+  const rows = detail ? [(result as { item: Row }).item] : rowsOf(result);
+  const products = detail ? [] : rows.slice(0, 200).map(productOf).filter(p => p !== null);
   // Cards only when the rows really are products; anything else stays a table.
-  const hasCards = products.length > 0 && products.length === Math.min(rows.length, 200);
+  const hasCards = !!detail || (products.length > 0 && products.length === Math.min(rows.length, 200));
   const view = !rows.length ? "json" : chosen === "cards" && !hasCards ? "table" : chosen;
   const cols = [...new Set(rows.slice(0, 200).flatMap(r => Object.keys(r)))];
   const single = rows.length === 1;
   return (
     <>
       <div className="a-actions" style={{ marginBottom: 12 }}>
-        <span className="a-muted">{rows.length} row{rows.length === 1 ? "" : "s"}</span>
-        {rows.length ? (["cards", "table", "json"] as const).filter(v => v !== "cards" || hasCards).map(v => (
-          <button key={v} type="button" className={"a-btn sm" + (view === v ? " primary" : "")} aria-pressed={view === v} onClick={() => setView(v)}>{{ cards: "Products", table: "Table", json: "JSON" }[v]}</button>
+        <span className="a-muted">{detail ? "1 product" : `${rows.length} row${rows.length === 1 ? "" : "s"}`}</span>
+        {rows.length ? (["cards", "table", "json"] as const).filter(v => (v !== "cards" || hasCards) && (v !== "table" || !detail)).map(v => (
+          <button key={v} type="button" className={"a-btn sm" + (view === v ? " primary" : "")} aria-pressed={view === v} onClick={() => setView(v)}>{{ cards: detail ? "Details" : "Products", table: "Table", json: "JSON" }[v]}</button>
         )) : null}
         <button type="button" className="a-btn sm" onClick={() => download(`${name}.json`, "application/json", JSON.stringify(result, null, 2))}>Download JSON</button>
         {rows.length ? <button type="button" className="a-btn sm" onClick={() => download(`${name}.csv`, "text/csv", csv(rows, cols))}>Download CSV</button> : null}
       </div>
-      {view === "json" ? <pre className="ac-raw">{JSON.stringify(result, null, 2)}</pre> : view === "cards" ? (
+      {view === "json" ? <pre className="ac-raw">{JSON.stringify(result, null, 2)}</pre> : view === "cards" && detail ? <DetailView d={detail} /> : view === "cards" ? (
         <div className="ac-items">{products.map((p, i) => <ProductCard key={i} p={p} />)}</div>
       ) : (
         <div className="ac-scroll">
