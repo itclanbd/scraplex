@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import NextLink from "next/link";
 
 /* ---------- Toasts ---------- */
@@ -107,13 +108,15 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
     document.body.style.overflow = "hidden";
     return () => { removeEventListener("keydown", h); document.body.style.overflow = ""; };
   }, [onClose]);
-  return (
+  // Rendered on <body>, so a modal opened from a table cell doesn't inherit the table's layout.
+  return createPortal(
     <div className="a-modal-bg" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={"a-modal" + (wide ? " wide" : "")} role="dialog" aria-modal="true" aria-label={title}>
         <div className="a-modal-head"><h2>{title}</h2><button className="a-icon-btn" type="button" aria-label="Close" onClick={onClose}>×</button></div>
         <div className="a-modal-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

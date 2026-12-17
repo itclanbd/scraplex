@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { productOf, type Product } from "@/lib/scraplex-api/products";
 import { rowsOf, type Row } from "@/lib/scraplex-api/records";
 
 const cell = (v: unknown) => (v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
@@ -17,20 +18,47 @@ function download(name: string, type: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
+function ProductCard({ p }: { p: Product }) {
+  return (
+    <article className="ac-item">
+      <div className="ac-item-img">
+        {/* eslint-disable-next-line @next/next/no-img-element -- product pictures come from the marketplace's own servers */}
+        {p.image ? <img src={p.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}
+        {p.discount ? <span className="ac-item-off">{p.discount}</span> : null}
+      </div>
+      <div className="ac-item-body">
+        <h3 title={p.name}>{p.url ? <a href={p.url} target="_blank" rel="noreferrer">{p.name}</a> : p.name}</h3>
+        <p className="ac-item-price"><b>{p.price}</b>{p.was ? <s>{p.was}</s> : null}</p>
+        {p.rating || p.sold.length ? <p>{p.rating ? <span>★ {p.rating}{p.ratings ? ` (${p.ratings.toLocaleString("en-US")})` : ""}</span> : null}{p.sold.map(s => <span key={s}>{s}</span>)}</p> : null}
+        {p.shop || p.location ? <p className="a-muted">{[p.shop, p.location].filter(Boolean).join(" · ")}</p> : null}
+        {p.soldOut ? <p><span className="a-badge">Sold out</span></p> : null}
+      </div>
+    </article>
+  );
+}
+
 export function ResultView({ result, name }: { result: unknown; name: string }) {
-  const [raw, setRaw] = useState(false);
+  const [chosen, setView] = useState<"cards" | "table" | "json">("cards");
   const rows = rowsOf(result);
+  const products = rows.slice(0, 200).map(productOf).filter(p => p !== null);
+  // Cards only when the rows really are products; anything else stays a table.
+  const hasCards = products.length > 0 && products.length === Math.min(rows.length, 200);
+  const view = !rows.length ? "json" : chosen === "cards" && !hasCards ? "table" : chosen;
   const cols = [...new Set(rows.slice(0, 200).flatMap(r => Object.keys(r)))];
   const single = rows.length === 1;
   return (
     <>
       <div className="a-actions" style={{ marginBottom: 12 }}>
         <span className="a-muted">{rows.length} row{rows.length === 1 ? "" : "s"}</span>
-        <button type="button" className="a-btn sm" onClick={() => setRaw(v => !v)}>{raw ? "Show table" : "Show JSON"}</button>
+        {rows.length ? (["cards", "table", "json"] as const).filter(v => v !== "cards" || hasCards).map(v => (
+          <button key={v} type="button" className={"a-btn sm" + (view === v ? " primary" : "")} aria-pressed={view === v} onClick={() => setView(v)}>{{ cards: "Products", table: "Table", json: "JSON" }[v]}</button>
+        )) : null}
         <button type="button" className="a-btn sm" onClick={() => download(`${name}.json`, "application/json", JSON.stringify(result, null, 2))}>Download JSON</button>
         {rows.length ? <button type="button" className="a-btn sm" onClick={() => download(`${name}.csv`, "text/csv", csv(rows, cols))}>Download CSV</button> : null}
       </div>
-      {raw || !rows.length ? <pre className="ac-raw">{JSON.stringify(result, null, 2)}</pre> : (
+      {view === "json" ? <pre className="ac-raw">{JSON.stringify(result, null, 2)}</pre> : view === "cards" ? (
+        <div className="ac-items">{products.map((p, i) => <ProductCard key={i} p={p} />)}</div>
+      ) : (
         <div className="ac-scroll">
           <table className="a-table ac-result">
             {single ? (
@@ -44,7 +72,7 @@ export function ResultView({ result, name }: { result: unknown; name: string }) 
           </table>
         </div>
       )}
-      {!raw && rows.length > 200 ? <p className="a-muted">Showing the first 200 rows. The downloads include all of them.</p> : null}
+      {view !== "json" && rows.length > 200 ? <p className="a-muted">Showing the first 200 rows. The downloads include all of them.</p> : null}
     </>
   );
 }
